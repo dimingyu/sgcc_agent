@@ -1,0 +1,114 @@
+项目名称： GenericDataMiningAgent
+
+项目目标：
+构建一个基于 Semantic Kernel 的 LLM Agent，能够自动化地执行各类数据挖掘任务，特别是分类预测任务（如“电费逾期用户预测”）。该 Agent 将核心数据挖掘流程封装为可配置、可复用的工作流，并能根据每个任务的执行反馈，智能地决策下一步行动（继续、回溯、调整任务或工作流参数）。
+
+LLM Agent 核心能力：
+
+任务理解与工作流适配： 接收高级自然语言任务请求（例如“预测下月电费逾期用户”、“识别潜在客户流失风险”），并利用其 LLM 能力，结合预定义的通用数据挖掘工作流，将其适配到具体任务。这意味着 LLM Agent 需要解析用户请求，提取关键参数（如数据集信息、目标变量、特定业务需求）并传入工作流。
+智能工作流编排： 激活并驱动封装好的通用数据挖掘工作流。
+工具调用 (Skills)： 能够识别并调用封装了数据处理、特征工程、模型训练、评估、预测等功能的 Native Skills。这些 Skills 是工作流的原子组件。
+反馈与自修正： 在工作流中的每个原子任务（或阶段）执行后，接收执行结果和状态反馈。基于反馈，Agent 能决定是继续执行下一步，回溯到之前的某个步骤，还是动态调整工作流中的参数（例如，更换缺失值处理策略、调整模型超参数），以优化结果。
+上下文管理： 在任务执行过程中，保持对业务场景、数据结构、中间结果的理解，并在不同工作流阶段之间传递。
+开放世界兼容性 (架构层面): 虽然本项目聚焦于由工作流驱动的特定流程，但设计应考虑未来扩展到开放世界任务（Agent 自主选择工具和流程）的可能性，例如通过支持更灵活的 Planner 和更多通用工具的集成。
+核心业务场景（示例）：电费逾期用户预测
+
+业务目标： 运用大数据技术帮助电网企业及时足额收回电费，为电费催收提供数据支撑，保障其正常运营和持续发展。
+数据目标： 预测用户下月交电费是否逾期。
+任务类型： 分类任务。
+数据集： feerisk.zip，包含多张明细表、指标表、标签表。
+项目架构 (基于 Semantic Kernel 概念):
+Kernel: Semantic Kernel 核心，负责集成 LLM、Memory 和 Skills。
+Agent: 顶层逻辑，负责接收用户请求，与 Planner 交互，并根据反馈驱动整个数据挖掘过程。
+Planner: 负责根据 Agent 的指令和可用 Skills 智能地生成和调整执行计划。对于本项目的通用数据挖掘工作流，Planner 将主要协调 DataMiningWorkflowSkill 的执行，并在反馈循环中进行决策。
+Memory:
+短期记忆： 用于存储当前任务的上下文、工作流进度、中间结果、LLM 决策历史。
+长期记忆 (可选，但建议为开放世界兼容性考虑): 可用于存储技能的使用经验、成功模式、领域知识（如常见数据挖掘算法的优缺点、不同特征工程方法的适用场景），通过向量数据库实现，以便 Agent 学习和优化决策。
+Skills (核心): 将定义多组 Native Skills，每组 Skills 对应一个功能领域。其中最核心的是 DataMiningWorkflowSkill。
+核心 Skill 定义与封装的工作流：
+1. DataMiningWorkflowSkill (数据挖掘工作流技能)
+
+描述： 封装了通用的数据挖掘流程，从数据加载到最终预测。该 Skill 接受一系列配置参数，使其能够应用于不同的分类预测任务。它内部将协调调用其他原子 Native Skills。
+核心功能：ExecuteWorkflow(workflow_config: Dict) -> Dict
+workflow_config (输入参数): 一个详细的字典，包含以下关键配置，使其不依赖于硬编码的输入格式：
+dataset_spec: 包含数据源路径、数据集名称、各个表的详细信息（文件名、主键、关联键、标签表名称、目标变量列名等）。
+preprocessing_spec: 描述缺失值处理策略（如均值、中位数、删除）、异常值处理方法、类别特征编码方式（如独热编码、标签编码）。
+feature_engineering_spec: 描述需要创建的特征类型（如日期特征、聚合特征、交叉特征），以及如何从原始表中提取和计算这些特征的规则。这部分可接受一个列表，每个元素是一个特征工程的子任务定义。
+model_spec: 指定模型类型（如LightGBM, XGBoost, RandomForest）、关键超参数。
+evaluation_spec: 指定评估指标（如F1-score, Recall, Precision, Accuracy）及各自的优化方向或阈值。
+output_spec: 指定预测结果的输出路径、文件名、以及需要包含的列。
+返回： 一个字典，包含最终的预测结果路径、模型评估指标、以及工作流执行状态。
+2. 原子 Native Skills (被 DataMiningWorkflowSkill 内部调用和协调):
+
+这些 Skill 都设计为通用且参数化的，不硬编码任何特定的列名或文件路径。它们接收来自 DataMiningWorkflowSkill 的参数。
+
+DataLoaderSkill (数据加载技能)
+
+LoadData(data_path: str, table_specs: List[Dict]) -> Dict[str, DataFrame]: 根据table_specs（包含文件名、格式、编码等）加载指定路径下的所有数据表，并返回DataFrame字典。
+JoinTables(dfs: Dict[str, DataFrame], join_specs: List[Dict]) -> DataFrame: 根据join_specs（包含主表、从表、关联键、连接类型）将多个DataFrame合并。
+DataPreprocessingSkill (数据预处理技能)
+
+HandleMissingValues(df: DataFrame, strategy_config: Dict) -> DataFrame: 根据strategy_config（指定列、处理方法：均值、中位数、众数、删除等）处理缺失值。
+HandleOutliers(df: DataFrame, method_config: Dict) -> DataFrame: 根据method_config（指定列、处理方法：IQR、Z-score、Clip等）处理异常值。
+EncodeFeatures(df: DataFrame, encoding_config: Dict) -> DataFrame: 根据encoding_config（指定类别列、编码类型：独热编码、标签编码等）进行特征编码。
+DataTypeConversion(df: DataFrame, conversion_config: Dict) -> DataFrame: 根据conversion_config（指定列、目标数据类型）进行数据类型转换。
+FeatureEngineeringSkill (特征工程技能)
+
+GenerateFeatures(df: DataFrame, feature_specs: List[Dict]) -> DataFrame: 根据feature_specs列表，生成一系列自定义特征。feature_specs中的每个字典定义了一个特征的生成逻辑（例如：{'type': 'date_diff', 'col1': 'start_date', 'col2': 'end_date', 'new_col': 'duration_days'} 或 {'type': 'aggregation', 'target_col': 'amount', 'group_by': ['customer_id'], 'agg_funcs': ['mean', 'sum']}）。
+SelectFeatures(df: DataFrame, selection_method: str, params: Dict) -> DataFrame: 根据selection_method（如基于模型重要性、相关性、方差等）进行特征选择。
+ModelTrainingSkill (模型训练技能)
+
+TrainModel(features_df: DataFrame, labels_df: DataFrame, model_type: str, params: Dict) -> ModelArtifact: 根据model_type和params训练指定模型。
+EvaluateModel(model_artifact: ModelArtifact, test_features_df: DataFrame, test_labels_df: DataFrame, metrics: List[str]) -> Dict[str, float]: 在验证集上评估模型，返回指定metrics的结果。
+PredictionSkill (预测技能)
+
+GeneratePrediction(model_artifact: ModelArtifact, test_features_df: DataFrame) -> DataFrame: 使用训练好的模型在测试集上生成预测结果。
+FormatOutput(predictions_df: DataFrame, original_data_df: DataFrame, output_config: Dict) -> str: 根据output_config（包含目标列、保存路径、文件格式等）将预测结果格式化并保存，返回文件路径。
+FeedbackAnalysisSkill (反馈分析技能)
+
+AnalyzeMetrics(metrics: Dict[str, float], thresholds: Dict[str, float]) -> str: 根据模型评估指标和预设阈值，提供自然语言反馈（例如“F1值低于预期，需要调整模型参数或特征”）。
+SuggestAdjustments(problem_description: str, context: Dict) -> Dict: 接收问题描述和当前上下文，通过 LLM 生成调整工作流参数或回溯步骤的建议。
+LLM Agent 的高层规划与执行流程 (驱动 DataMiningWorkflowSkill):
+当 Agent 接收到用户请求（例如“预测下月电费逾期用户”）时：
+
+阶段1：需求理解与工作流配置生成
+
+LLM Agent 任务： 调用一个 Semantic Skill（例如 RequestParserSkill），解析用户请求，理解业务目标，并从其知识库或预设模板中，生成一份 DataMiningWorkflowSkill.ExecuteWorkflow 所需的 workflow_config 字典。
+反馈： 检查生成的 workflow_config 是否完整、合理。
+决策： 如果配置不明确或缺失，LLM Agent 可以向用户提问获取更多信息，或尝试基于默认值补全。
+阶段2：执行数据挖掘工作流
+
+LLM Agent 任务： 调用 DataMiningWorkflowSkill.ExecuteWorkflow，并传入在阶段1生成的 workflow_config。
+DataMiningWorkflowSkill 内部执行：
+2.1 数据加载： 调用 DataLoaderSkill.LoadData 和 JoinTables。
+内部反馈： 检查数据加载和合并是否成功，数据量是否符合预期。
+内部决策： 如果失败，向上层 Agent 报告，Agent 决定是调整 dataset_spec 重新尝试，还是终止。
+2.2 数据预处理： 调用 DataPreprocessingSkill 中的多个函数。
+内部反馈： 检查预处理报告（如缺失值填充率、异常值处理情况、编码后的特征预览）。
+内部决策： 如果数据质量问题严重，向上层 Agent 报告。Agent 可调用 FeedbackAnalysisSkill.SuggestAdjustments 生成新的 preprocessing_spec 并回溯重试。
+2.3 特征工程： 调用 FeatureEngineeringSkill 中的函数。
+内部反馈： 检查生成的特征集维度、特征分布。
+内部决策： 如果特征数量异常、分布不合理，向上层 Agent 报告。Agent 可调用 FeedbackAnalysisSkill.SuggestAdjustments 生成新的 feature_engineering_spec 并回溯重试。
+2.4 模型训练与评估： 调用 ModelTrainingSkill 中的函数。
+内部反馈： 获取评估指标（F1值、命中率、覆盖率），并调用 FeedbackAnalysisSkill.AnalyzeMetrics。
+内部决策： 如果模型性能不达标，向上层 Agent 报告。Agent 可调用 FeedbackAnalysisSkill.SuggestAdjustments 建议：
+回溯到特征工程阶段，调整 feature_engineering_spec（例如添加更多特征、进行特征选择）。
+调整 model_spec（例如更换模型类型、调整超参数）。
+Agent 然后根据建议，更新 workflow_config 并重新执行此阶段或回溯阶段。
+2.5 预测与输出： 调用 PredictionSkill 中的函数。
+内部反馈： 确认输出文件是否正确生成，格式是否符合要求。
+内部决策： 如果输出有误，向上层 Agent 报告。
+阶段3：任务总结与报告
+
+LLM Agent 任务： 根据 DataMiningWorkflowSkill 返回的结果，生成最终的用户报告，总结任务执行情况、模型性能、以及预测结果的保存路径。
+对开放世界兼容性的考虑 (架构层面):
+
+更智能的 Planner： 现有架构以 DataMiningWorkflowSkill 为主，适用于已知流程。为开放世界，Agent 需要能够从零开始，根据复杂、不明确的请求，动态地选择和组合任意可用的 Skills（包括通用工具和领域特定工具），而不是仅仅配置一个固定工作流。这可能需要：
+更高级的 LLM-based Planner，能够进行零样本或少样本规划。
+能够处理歧义和不确定性的交互式规划。
+丰富的通用工具库： 除了数据挖掘特有的 Skills，需要将更多的通用工具（如文件操作、API调用、SQL查询、数据可视化、报告生成等）作为独立 Skills 注册到 Kernel。
+动态技能发现与选择： 所有 Skills 都应提供清晰、结构化的自然语言描述（例如通过 OpenAPI/Function Calling Schema），以便 LLM Agent 能够根据任务需求，自主地发现、理解并选择合适的 Skills。
+增强的记忆与学习：
+ToolUsageMemory： 记录 Agent 每次成功或失败的工具调用及其上下文，以便 Agent 学习最佳实践和避免重复错误。
+DomainKnowledgeMemory： 存储特定领域的知识图谱或文本，通过 RAG 增强 Agent 对新任务的理解和规划能力。
+人机协作接口： 提供更灵活的机制，允许人类在关键决策点介入，审查 Agent 的计划、提供指导或修正错误。

@@ -1,0 +1,217 @@
+# Example workflow configuration for electricity fee risk prediction
+
+dataset_spec:
+  data_path: ./data/feerisk
+  target_column: is_overdue
+  table_specs:
+    - filename: user_basic_info.csv
+      format: csv
+      table_name: users
+      encoding: utf-8
+      sep: ","
+
+    - filename: payment_history.csv
+      format: csv
+      table_name: payments
+      encoding: utf-8
+
+    - filename: consumption_data.csv
+      format: csv
+      table_name: consumption
+      encoding: utf-8
+
+    - filename: labels.csv
+      format: csv
+      table_name: labels
+      encoding: utf-8
+
+  join_specs:
+    - left_table: users
+      right_table: payments
+      left_on: user_id
+      right_on: user_id
+      how: left
+
+    - left_table: result
+      right_table: consumption
+      left_on: user_id
+      right_on: user_id
+      how: left
+
+    - left_table: result
+      right_table: labels
+      left_on: user_id
+      right_on: user_id
+      how: left
+
+preprocessing_spec:
+  missing_values:
+    strategy: mean
+    column_strategies:
+      age:
+        strategy: median
+      income:
+        strategy: mean
+      gender:
+        strategy: mode
+      address:
+        strategy: constant
+        fill_value: "Unknown"
+
+  outliers:
+    columns:
+      - income
+      - consumption_amount
+      - payment_amount
+    method: iqr
+    iqr_multiplier: 1.5
+
+  encoding:
+    column_encodings:
+      gender:
+        method: label
+      city:
+        method: onehot
+        drop_first: true
+      education_level:
+        method: ordinal
+        order:
+          - primary
+          - middle
+          - high
+          - bachelor
+          - master
+          - phd
+
+  type_conversion:
+    conversions:
+      user_id: str
+      age: int
+      income: float
+      registration_date: datetime
+
+feature_engineering_spec:
+  features:
+    # Date-based features
+    - type: date_extract
+      col: registration_date
+      components:
+        - year
+        - month
+        - dayofweek
+        - is_weekend
+
+    - type: date_diff
+      col1: last_payment_date
+      col2: registration_date
+      new_col: customer_tenure_days
+      unit: days
+
+    # Aggregation features
+    - type: aggregation
+      target_col: payment_amount
+      group_by:
+        - user_id
+      agg_funcs:
+        - mean
+        - sum
+        - count
+        - std
+        - min
+        - max
+      prefix: payment
+
+    - type: aggregation
+      target_col: consumption_kwh
+      group_by:
+        - user_id
+      agg_funcs:
+        - mean
+        - sum
+        - std
+      prefix: consumption
+
+    # Arithmetic features
+    - type: ratio
+      numerator: payment_amount_sum
+      denominator: consumption_kwh_sum
+      new_col: avg_price_per_kwh
+
+    - type: arithmetic
+      operation: divide
+      col1: payment_amount_sum
+      col2: payment_amount_count
+      new_col: avg_payment_amount
+
+    # Binning features
+    - type: binning
+      col: age
+      bins:
+        - 0
+        - 25
+        - 40
+        - 60
+        - 100
+      labels:
+        - young
+        - middle
+        - senior
+        - elderly
+      new_col: age_group
+
+    - type: binning
+      col: income
+      n_bins: 5
+      new_col: income_quartile
+
+  selection:
+    method: k_best
+    params:
+      k: 30
+      score_func: f_classif
+
+model_spec:
+  type: lightgbm
+  params:
+    model_params:
+      objective: binary
+      metric: binary_logloss
+      boosting_type: gbdt
+      num_leaves: 31
+      learning_rate: 0.05
+      feature_fraction: 0.9
+      bagging_fraction: 0.8
+      bagging_freq: 5
+      n_estimators: 100
+      max_depth: 7
+      min_child_samples: 20
+      reg_alpha: 0.1
+      reg_lambda: 0.1
+      verbose: -1
+    test_size: 0.2
+    random_state: 42
+
+evaluation_spec:
+  metrics:
+    - f1_score
+    - recall
+    - precision
+    - accuracy
+    - roc_auc
+  thresholds:
+    f1_score: 0.85
+    recall: 0.80
+    precision: 0.80
+
+output_spec:
+  output_path: ./output
+  filename: fee_risk_predictions.csv
+  format: csv
+  model_path: ./output/fee_risk_model.pkl
+  include_columns:
+    - user_id
+    - name
+    - registration_date
+  index: false
+
+max_iterations: 3
