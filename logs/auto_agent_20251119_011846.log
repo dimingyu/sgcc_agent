@@ -1,0 +1,194 @@
+2025-11-19 01:18:46,919 - auto_agent - INFO - 初始化智能数据分析器...
+2025-11-19 01:18:46,954 - auto_agent - INFO - 使用LLM分析数据并生成配置...
+2025-11-19 01:18:56,087 - auto_agent - INFO - 初始化 DataMiningAgent...
+2025-11-19 01:18:56,135 - auto_agent - INFO - LLM client initialized with model: qwen3-coder:30b
+2025-11-19 01:18:56,136 - auto_agent - INFO - LLM client initialized for intelligent suggestions
+2025-11-19 01:18:56,136 - auto_agent - INFO - DataMiningAgent initialized
+2025-11-19 01:18:56,136 - auto_agent - INFO - 开始任务执行...
+2025-11-19 01:18:56,136 - auto_agent - INFO - ================================================================================
+2025-11-19 01:18:56,136 - auto_agent - INFO - New Task: 预测设备故障
+2025-11-19 01:18:56,136 - auto_agent - INFO - ================================================================================
+2025-11-19 01:18:56,136 - auto_agent - INFO - 
+[Agent] Stage 1: Planning workflow
+2025-11-19 01:18:56,136 - auto_agent - INFO - Creating workflow config for task: 预测设备故障
+2025-11-19 01:18:56,136 - auto_agent - INFO - Workflow configuration created
+2025-11-19 01:18:56,136 - auto_agent - INFO - 
+[Agent] Stage 2: Executing workflow
+2025-11-19 01:18:56,136 - auto_agent - INFO - ================================================================================
+2025-11-19 01:18:56,136 - auto_agent - INFO - Starting Data Mining Workflow Execution
+2025-11-19 01:18:56,136 - auto_agent - INFO - ================================================================================
+2025-11-19 01:18:56,136 - auto_agent - INFO - 
+--- Iteration 1/3 ---
+2025-11-19 01:18:56,136 - auto_agent - INFO - 
+[Stage 1] Data Loading
+2025-11-19 01:18:56,136 - auto_agent - INFO - Loading data from: data/equipment_failure
+2025-11-19 01:18:56,137 - auto_agent - INFO - Loading table 'failure_labels' from failure_labels.csv
+2025-11-19 01:18:56,138 - auto_agent - INFO - Loaded 200 rows from 'failure_labels'
+2025-11-19 01:18:56,139 - auto_agent - INFO - Loading table 'sensor_readings' from sensor_readings.csv
+2025-11-19 01:18:56,140 - auto_agent - INFO - Loaded 200 rows from 'sensor_readings'
+2025-11-19 01:18:56,140 - auto_agent - INFO - Loading table 'equipment_info' from equipment_info.csv
+2025-11-19 01:18:56,142 - auto_agent - INFO - Loaded 200 rows from 'equipment_info'
+2025-11-19 01:18:56,142 - auto_agent - INFO - Loading table 'maintenance_history' from maintenance_history.csv
+2025-11-19 01:18:56,143 - auto_agent - INFO - Loaded 200 rows from 'maintenance_history'
+2025-11-19 01:18:56,143 - auto_agent - INFO - Successfully loaded 4 tables
+2025-11-19 01:18:56,143 - auto_agent - INFO - Starting table joins with 3 specifications
+2025-11-19 01:18:56,143 - auto_agent - INFO - Join 1: failure_labels (200 rows) left join sensor_readings (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:56,146 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:56,146 - auto_agent - INFO - Join 2: result (200 rows) left join equipment_info (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:56,148 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:56,148 - auto_agent - INFO - Join 3: result (200 rows) left join maintenance_history (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:56,149 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:56,150 - auto_agent - INFO - All joins completed successfully
+2025-11-19 01:18:56,150 - auto_agent - INFO - 
+[Stage 2] Data Preprocessing
+2025-11-19 01:18:56,150 - auto_agent - INFO - Handling missing values
+2025-11-19 01:18:56,151 - auto_agent - INFO - Missing values before: {}
+2025-11-19 01:18:56,154 - auto_agent - INFO - Missing values after: {}
+2025-11-19 01:18:56,154 - auto_agent - INFO - Handling outliers
+2025-11-19 01:18:56,154 - auto_agent - INFO - Auto-detected 3 categorical columns: ['equipment_id', 'equipment_type', 'manufacturer']
+2025-11-19 01:18:56,154 - auto_agent - INFO - Dropping ID columns: ['equipment_id']
+2025-11-19 01:18:56,155 - auto_agent - INFO - Encoding categorical features
+2025-11-19 01:18:56,156 - auto_agent - INFO - Label encoded column 'equipment_type'
+2025-11-19 01:18:56,156 - auto_agent - INFO - Label encoded column 'manufacturer'
+2025-11-19 01:18:56,157 - auto_agent - INFO - 
+[Stage 3] Feature Engineering
+2025-11-19 01:18:56,157 - auto_agent - INFO - Generating 4 feature(s)
+2025-11-19 01:18:56,158 - auto_agent - INFO - Created aggregation feature 'temperature_std_mean_by_equipment_type'
+2025-11-19 01:18:56,160 - auto_agent - INFO - Created aggregation feature 'temperature_std_std_by_equipment_type'
+2025-11-19 01:18:56,161 - auto_agent - INFO - Created aggregation feature 'vibration_level_mean_by_equipment_type'
+2025-11-19 01:18:56,162 - auto_agent - INFO - Created aggregation feature 'vibration_level_max_by_equipment_type'
+2025-11-19 01:18:56,163 - auto_agent - INFO - Created aggregation feature 'num_alerts_sum_by_equipment_type'
+2025-11-19 01:18:56,164 - auto_agent - INFO - Created aggregation feature 'num_alerts_mean_by_equipment_type'
+2025-11-19 01:18:56,165 - auto_agent - INFO - Created aggregation feature 'downtime_hours_sum_by_equipment_type'
+2025-11-19 01:18:56,166 - auto_agent - INFO - Created aggregation feature 'downtime_hours_mean_by_equipment_type'
+2025-11-19 01:18:56,166 - auto_agent - INFO - Feature generation completed. DataFrame now has 28 columns
+2025-11-19 01:18:56,166 - auto_agent - INFO - Selecting features using method: k_best
+2025-11-19 01:18:56,171 - auto_agent - INFO - Selected 20 features using K-best
+2025-11-19 01:18:56,172 - auto_agent - INFO - 
+[Stage 4] Model Training
+2025-11-19 01:18:56,173 - auto_agent - INFO - Training lightgbm model
+2025-11-19 01:18:56,175 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-11-19 01:18:56,237 - auto_agent - INFO - LightGBM model trained
+2025-11-19 01:18:56,249 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.925, 'precision': 0.6666666666666666, 'recall': 0.5, 'f1_score': 0.5714285714285714, 'roc_auc': 0.986111111111111}
+2025-11-19 01:18:56,249 - auto_agent - INFO - 
+[Stage 5] Model Evaluation
+2025-11-19 01:18:56,249 - auto_agent - INFO - 
+[Stage 6] Feedback Analysis
+2025-11-19 01:18:56,249 - auto_agent - INFO - Analyzing metrics
+2025-11-19 01:18:56,249 - auto_agent - INFO - Metric analysis: 3 issues found
+2025-11-19 01:18:56,249 - auto_agent - INFO - 
+
+✗ Metrics below threshold:
+  - precision: 0.6667 (below threshold 0.8, gap: 0.1333)
+  - recall: 0.5000 (below threshold 0.8, gap: 0.3000)
+  - f1_score: 0.5714 (below threshold 0.85, gap: 0.2786)
+
+Recommendations:
+  - Consider adjusting class weights to improve recall
+  - Try feature engineering to create more predictive features
+  - Experiment with different model hyperparameters
+  - Consider adjusting prediction threshold
+  - Review feature selection to reduce noise
+2025-11-19 01:18:56,249 - auto_agent - INFO - Generating adjustment suggestions for: Metrics do not meet thresholds: {'accuracy': 0.925, 'precision': 0.6666666666666666, 'recall': 0.5, 'f1_score': 0.5714285714285714, 'roc_auc': 0.986111111111111}
+2025-11-19 01:18:56,250 - auto_agent - INFO - Requesting LLM suggestions for workflow improvement...
+2025-11-19 01:18:58,785 - auto_agent - INFO - LLM suggestions received: **1. Algorithm Selection:**
+Try **XGBoost** over LightGBM/Random Forest. XGBoost typically handles i...
+2025-11-19 01:18:58,786 - auto_agent - INFO - Suggested action: adjust_parameters
+2025-11-19 01:18:58,786 - auto_agent - INFO - Applying parameter adjustments for next iteration
+2025-11-19 01:18:58,786 - auto_agent - INFO - Attempting to add more features based on suggestions
+2025-11-19 01:18:58,786 - auto_agent - INFO -   Suggestion: Add more aggregation features to capture patterns
+2025-11-19 01:18:58,787 - auto_agent - INFO -   Suggestion: Create interaction features between important variables
+2025-11-19 01:18:58,787 - auto_agent - INFO - Suggestion: Try different model type
+2025-11-19 01:18:58,787 - auto_agent - INFO -   Changing model from lightgbm to xgboost
+2025-11-19 01:18:58,787 - auto_agent - INFO -   Reset model params to common parameters: ['random_state']
+2025-11-19 01:18:58,787 - auto_agent - INFO - Adjusting hyperparameters
+2025-11-19 01:18:58,787 - auto_agent - INFO - 
+--- Iteration 2/3 ---
+2025-11-19 01:18:58,787 - auto_agent - INFO - 
+[Stage 1] Data Loading
+2025-11-19 01:18:58,787 - auto_agent - INFO - Loading data from: data/equipment_failure
+2025-11-19 01:18:58,788 - auto_agent - INFO - Loading table 'failure_labels' from failure_labels.csv
+2025-11-19 01:18:58,791 - auto_agent - INFO - Loaded 200 rows from 'failure_labels'
+2025-11-19 01:18:58,792 - auto_agent - INFO - Loading table 'sensor_readings' from sensor_readings.csv
+2025-11-19 01:18:58,795 - auto_agent - INFO - Loaded 200 rows from 'sensor_readings'
+2025-11-19 01:18:58,795 - auto_agent - INFO - Loading table 'equipment_info' from equipment_info.csv
+2025-11-19 01:18:58,797 - auto_agent - INFO - Loaded 200 rows from 'equipment_info'
+2025-11-19 01:18:58,798 - auto_agent - INFO - Loading table 'maintenance_history' from maintenance_history.csv
+2025-11-19 01:18:58,800 - auto_agent - INFO - Loaded 200 rows from 'maintenance_history'
+2025-11-19 01:18:58,800 - auto_agent - INFO - Successfully loaded 4 tables
+2025-11-19 01:18:58,800 - auto_agent - INFO - Starting table joins with 3 specifications
+2025-11-19 01:18:58,800 - auto_agent - INFO - Join 1: failure_labels (200 rows) left join sensor_readings (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:58,803 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:58,803 - auto_agent - INFO - Join 2: result (200 rows) left join equipment_info (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:58,806 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:58,806 - auto_agent - INFO - Join 3: result (200 rows) left join maintenance_history (200 rows) on equipment_id=equipment_id
+2025-11-19 01:18:58,808 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 01:18:58,808 - auto_agent - INFO - All joins completed successfully
+2025-11-19 01:18:58,808 - auto_agent - INFO - 
+[Stage 2] Data Preprocessing
+2025-11-19 01:18:58,809 - auto_agent - INFO - Handling missing values
+2025-11-19 01:18:58,810 - auto_agent - INFO - Missing values before: {}
+2025-11-19 01:18:58,813 - auto_agent - INFO - Missing values after: {}
+2025-11-19 01:18:58,813 - auto_agent - INFO - Handling outliers
+2025-11-19 01:18:58,814 - auto_agent - INFO - Auto-detected 3 categorical columns: ['equipment_id', 'equipment_type', 'manufacturer']
+2025-11-19 01:18:58,814 - auto_agent - INFO - Dropping ID columns: ['equipment_id']
+2025-11-19 01:18:58,815 - auto_agent - INFO - Encoding categorical features
+2025-11-19 01:18:58,816 - auto_agent - INFO - Label encoded column 'equipment_type'
+2025-11-19 01:18:58,816 - auto_agent - INFO - Label encoded column 'manufacturer'
+2025-11-19 01:18:58,816 - auto_agent - INFO - 
+[Stage 3] Feature Engineering
+2025-11-19 01:18:58,816 - auto_agent - INFO - Generating 4 feature(s)
+2025-11-19 01:18:58,817 - auto_agent - INFO - Created aggregation feature 'temperature_std_mean_by_equipment_type'
+2025-11-19 01:18:58,818 - auto_agent - INFO - Created aggregation feature 'temperature_std_std_by_equipment_type'
+2025-11-19 01:18:58,819 - auto_agent - INFO - Created aggregation feature 'vibration_level_mean_by_equipment_type'
+2025-11-19 01:18:58,820 - auto_agent - INFO - Created aggregation feature 'vibration_level_max_by_equipment_type'
+2025-11-19 01:18:58,821 - auto_agent - INFO - Created aggregation feature 'num_alerts_sum_by_equipment_type'
+2025-11-19 01:18:58,822 - auto_agent - INFO - Created aggregation feature 'num_alerts_mean_by_equipment_type'
+2025-11-19 01:18:58,823 - auto_agent - INFO - Created aggregation feature 'downtime_hours_sum_by_equipment_type'
+2025-11-19 01:18:58,824 - auto_agent - INFO - Created aggregation feature 'downtime_hours_mean_by_equipment_type'
+2025-11-19 01:18:58,824 - auto_agent - INFO - Feature generation completed. DataFrame now has 28 columns
+2025-11-19 01:18:58,824 - auto_agent - INFO - Selecting features using method: k_best
+2025-11-19 01:18:58,829 - auto_agent - INFO - Selected 20 features using K-best
+2025-11-19 01:18:58,830 - auto_agent - INFO - 
+[Stage 4] Model Training
+2025-11-19 01:18:58,831 - auto_agent - INFO - Training xgboost model
+2025-11-19 01:18:58,832 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-11-19 01:18:59,205 - auto_agent - INFO - XGBoost model trained
+2025-11-19 01:18:59,215 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.975, 'precision': 1.0, 'recall': 0.75, 'f1_score': 0.8571428571428571, 'roc_auc': 0.986111111111111}
+2025-11-19 01:18:59,216 - auto_agent - INFO - 
+[Stage 5] Model Evaluation
+2025-11-19 01:18:59,216 - auto_agent - INFO - 
+[Stage 6] Feedback Analysis
+2025-11-19 01:18:59,216 - auto_agent - INFO - Analyzing metrics
+2025-11-19 01:18:59,216 - auto_agent - INFO - Metric analysis: 1 issues found
+2025-11-19 01:18:59,216 - auto_agent - INFO - 
+✓ Metrics meeting requirements:
+  - precision: 1.0000 (>= 0.8)
+  - f1_score: 0.8571 (>= 0.85)
+
+✗ Metrics below threshold:
+  - recall: 0.7500 (below threshold 0.8, gap: 0.0500)
+
+Recommendations:
+  - Consider adjusting class weights to improve recall
+  - Try feature engineering to create more predictive features
+  - Experiment with different model hyperparameters
+2025-11-19 01:18:59,216 - auto_agent - INFO - Generating adjustment suggestions for: Metrics do not meet thresholds: {'accuracy': 0.975, 'precision': 1.0, 'recall': 0.75, 'f1_score': 0.8571428571428571, 'roc_auc': 0.986111111111111}
+2025-11-19 01:18:59,216 - auto_agent - INFO - Requesting LLM suggestions for workflow improvement...
+2025-11-19 01:19:01,601 - auto_agent - INFO - LLM suggestions received: **1. Algorithm Selection:**
+Try XGBoost or LightGBM over Random Forest. These gradient boosting algo...
+2025-11-19 01:19:01,601 - auto_agent - INFO - Suggested action: continue
+2025-11-19 01:19:01,601 - auto_agent - INFO - 
+[Stage 7] Prediction Generation
+2025-11-19 01:19:01,603 - auto_agent - INFO - Generating predictions for 200 samples
+2025-11-19 01:19:01,609 - auto_agent - INFO - Predictions generated. Positive class: 19, Negative class: 181
+2025-11-19 01:19:01,609 - auto_agent - INFO - Formatting prediction output
+2025-11-19 01:19:01,620 - auto_agent - INFO - Predictions saved to output/predictions.csv
+2025-11-19 01:19:01,623 - auto_agent - INFO - Model saved to ./output/model.pkl
+2025-11-19 01:19:01,624 - auto_agent - INFO - 
+[Agent] Stage 3: Generating report
+2025-11-19 01:19:01,624 - auto_agent - INFO - 
+================================================================================
+2025-11-19 01:19:01,624 - auto_agent - INFO - Task Execution Complete
+2025-11-19 01:19:01,624 - auto_agent - INFO - ================================================================================
+2025-11-19 01:19:01,624 - auto_agent - INFO - ✓ 任务完成成功!

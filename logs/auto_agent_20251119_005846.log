@@ -1,0 +1,71 @@
+2025-11-19 00:58:46,099 - auto_agent - INFO - 初始化智能数据分析器...
+2025-11-19 00:58:46,135 - auto_agent - INFO - 使用LLM分析数据并生成配置...
+2025-11-19 00:58:54,717 - auto_agent - INFO - 初始化 DataMiningAgent...
+2025-11-19 00:58:54,718 - auto_agent - INFO - DataMiningAgent initialized
+2025-11-19 00:58:54,718 - auto_agent - INFO - 开始任务执行...
+2025-11-19 00:58:54,718 - auto_agent - INFO - ================================================================================
+2025-11-19 00:58:54,718 - auto_agent - INFO - New Task: 预测设备故障
+2025-11-19 00:58:54,718 - auto_agent - INFO - ================================================================================
+2025-11-19 00:58:54,718 - auto_agent - INFO - 
+[Agent] Stage 1: Planning workflow
+2025-11-19 00:58:54,718 - auto_agent - INFO - Creating workflow config for task: 预测设备故障
+2025-11-19 00:58:54,718 - auto_agent - INFO - Workflow configuration created
+2025-11-19 00:58:54,719 - auto_agent - INFO - 
+[Agent] Stage 2: Executing workflow
+2025-11-19 00:58:54,719 - auto_agent - INFO - ================================================================================
+2025-11-19 00:58:54,719 - auto_agent - INFO - Starting Data Mining Workflow Execution
+2025-11-19 00:58:54,719 - auto_agent - INFO - ================================================================================
+2025-11-19 00:58:54,719 - auto_agent - INFO - 
+--- Iteration 1/3 ---
+2025-11-19 00:58:54,719 - auto_agent - INFO - 
+[Stage 1] Data Loading
+2025-11-19 00:58:54,719 - auto_agent - INFO - Loading data from: data/equipment_failure
+2025-11-19 00:58:54,719 - auto_agent - INFO - Loading table 'failure_labels' from failure_labels.csv
+2025-11-19 00:58:54,723 - auto_agent - INFO - Loaded 200 rows from 'failure_labels'
+2025-11-19 00:58:54,723 - auto_agent - INFO - Loading table 'sensor_readings' from sensor_readings.csv
+2025-11-19 00:58:54,727 - auto_agent - INFO - Loaded 200 rows from 'sensor_readings'
+2025-11-19 00:58:54,727 - auto_agent - INFO - Loading table 'equipment_info' from equipment_info.csv
+2025-11-19 00:58:54,730 - auto_agent - INFO - Loaded 200 rows from 'equipment_info'
+2025-11-19 00:58:54,730 - auto_agent - INFO - Loading table 'maintenance_history' from maintenance_history.csv
+2025-11-19 00:58:54,733 - auto_agent - INFO - Loaded 200 rows from 'maintenance_history'
+2025-11-19 00:58:54,733 - auto_agent - INFO - Successfully loaded 4 tables
+2025-11-19 00:58:54,733 - auto_agent - INFO - Starting table joins with 3 specifications
+2025-11-19 00:58:54,733 - auto_agent - INFO - Join 1: failure_labels (200 rows) left join sensor_readings (200 rows) on equipment_id=equipment_id
+2025-11-19 00:58:54,737 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 00:58:54,737 - auto_agent - INFO - Join 2: result (200 rows) left join equipment_info (200 rows) on equipment_id=equipment_id
+2025-11-19 00:58:54,740 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 00:58:54,740 - auto_agent - INFO - Join 3: result (200 rows) left join maintenance_history (200 rows) on equipment_id=equipment_id
+2025-11-19 00:58:54,743 - auto_agent - INFO - Join result: 200 rows
+2025-11-19 00:58:54,743 - auto_agent - INFO - All joins completed successfully
+2025-11-19 00:58:54,743 - auto_agent - INFO - 
+[Stage 2] Data Preprocessing
+2025-11-19 00:58:54,743 - auto_agent - INFO - Handling missing values
+2025-11-19 00:58:54,745 - auto_agent - INFO - Missing values before: {}
+2025-11-19 00:58:54,748 - auto_agent - INFO - Missing values after: {}
+2025-11-19 00:58:54,748 - auto_agent - INFO - Handling outliers
+2025-11-19 00:58:54,748 - auto_agent - INFO - Encoding categorical features
+2025-11-19 00:58:54,748 - auto_agent - INFO - 
+[Stage 3] Feature Engineering
+2025-11-19 00:58:54,748 - auto_agent - INFO - Generating 3 feature(s)
+2025-11-19 00:58:54,750 - auto_agent - INFO - Created aggregation feature 'vibration_level_mean_by_equipment_id'
+2025-11-19 00:58:54,751 - auto_agent - INFO - Created aggregation feature 'vibration_level_std_by_equipment_id'
+2025-11-19 00:58:54,752 - auto_agent - INFO - Created aggregation feature 'temperature_avg_mean_by_equipment_id'
+2025-11-19 00:58:54,753 - auto_agent - INFO - Created aggregation feature 'temperature_avg_std_by_equipment_id'
+2025-11-19 00:58:54,755 - auto_agent - INFO - Created aggregation feature 'num_alerts_sum_by_equipment_id'
+2025-11-19 00:58:54,756 - auto_agent - INFO - Created aggregation feature 'num_alerts_count_by_equipment_id'
+2025-11-19 00:58:54,756 - auto_agent - INFO - Feature generation completed. DataFrame now has 27 columns
+2025-11-19 00:58:54,756 - auto_agent - INFO - Selecting features using method: k_best
+2025-11-19 00:58:54,759 - auto_agent - ERROR - Error in feature selection: Input X contains NaN.
+SelectKBest does not accept missing values encoded as NaN natively. For supervised learning, you might want to consider sklearn.ensemble.HistGradientBoostingClassifier and Regressor which accept missing values encoded as NaNs natively. Alternatively, it is possible to preprocess the data, for instance by using an imputer transformer in a pipeline or drop samples with missing values. See https://scikit-learn.org/stable/modules/impute.html You can find a list of all estimators that handle NaN values at the following page: https://scikit-learn.org/stable/modules/impute.html#estimators-that-handle-nan-values
+2025-11-19 00:58:54,759 - auto_agent - INFO - 
+[Stage 4] Model Training
+2025-11-19 00:58:54,759 - auto_agent - INFO - Training lightgbm model
+2025-11-19 00:58:54,761 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-11-19 00:58:54,764 - auto_agent - ERROR - Model training error: could not convert string to float: 'E0081'
+2025-11-19 00:58:54,764 - auto_agent - INFO - 
+[Agent] Stage 3: Generating report
+2025-11-19 00:58:54,764 - auto_agent - INFO - 
+================================================================================
+2025-11-19 00:58:54,764 - auto_agent - INFO - Task Execution Complete
+2025-11-19 00:58:54,764 - auto_agent - INFO - ================================================================================
+2025-11-19 00:58:54,764 - auto_agent - ERROR - ✗ 任务失败: Unknown

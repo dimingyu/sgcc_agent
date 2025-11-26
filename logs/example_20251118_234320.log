@@ -1,0 +1,28 @@
+2025-11-18 23:43:20,332 - example - INFO - Initializing DataMiningAgent...
+2025-11-18 23:43:20,332 - example - INFO - DataMiningAgent initialized
+2025-11-18 23:43:20,332 - example - INFO - Starting task execution...
+2025-11-18 23:43:20,332 - example - INFO - ================================================================================
+2025-11-18 23:43:20,332 - example - INFO - New Task: 预测下月电费逾期用户
+2025-11-18 23:43:20,332 - example - INFO - ================================================================================
+2025-11-18 23:43:20,332 - example - INFO - 
+[Agent] Stage 1: Planning workflow
+2025-11-18 23:43:20,332 - example - INFO - Creating workflow config for task: 预测下月电费逾期用户
+2025-11-18 23:43:20,332 - example - INFO - Workflow configuration created
+2025-11-18 23:43:20,332 - example - INFO - 
+[Agent] Stage 2: Executing workflow
+2025-11-18 23:43:20,332 - example - INFO - ================================================================================
+2025-11-18 23:43:20,332 - example - INFO - Starting Data Mining Workflow Execution
+2025-11-18 23:43:20,332 - example - INFO - ================================================================================
+2025-11-18 23:43:20,332 - example - INFO - 
+--- Iteration 1/3 ---
+2025-11-18 23:43:20,332 - example - INFO - 
+[Stage 1] Data Loading
+2025-11-18 23:43:20,332 - example - INFO - Loading data from: ./data/feerisk
+2025-11-18 23:43:20,333 - example - ERROR - Data loading error: Data path does not exist: ./data/feerisk
+2025-11-18 23:43:20,333 - example - INFO - 
+[Agent] Stage 3: Generating report
+2025-11-18 23:43:20,333 - example - INFO - 
+================================================================================
+2025-11-18 23:43:20,333 - example - INFO - Task Execution Complete
+2025-11-18 23:43:20,333 - example - INFO - ================================================================================
+2025-11-18 23:43:20,333 - example - ERROR - ✗ Task failed: Unknown
