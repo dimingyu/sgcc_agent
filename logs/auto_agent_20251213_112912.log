@@ -1,0 +1,92 @@
+2025-12-13 11:29:12,509 - auto_agent - INFO - 初始化智能数据分析器...
+2025-12-13 11:29:12,543 - auto_agent - INFO - 使用LLM分析数据并生成配置...
+2025-12-13 11:29:28,878 - auto_agent - INFO - 初始化 DataMiningAgent...
+2025-12-13 11:29:28,929 - auto_agent - INFO - LLM 客户端已初始化，使用模型: qwen3-coder:30b
+2025-12-13 11:29:28,929 - auto_agent - INFO - LLM client initialized for intelligent suggestions
+2025-12-13 11:29:28,929 - auto_agent - INFO - DataMiningAgent initialized
+2025-12-13 11:29:28,929 - auto_agent - INFO - 开始任务执行...
+2025-12-13 11:29:28,929 - auto_agent - INFO - ================================================================================
+2025-12-13 11:29:28,929 - auto_agent - INFO - New Task: 预测违约情况
+2025-12-13 11:29:28,929 - auto_agent - INFO - ================================================================================
+2025-12-13 11:29:28,929 - auto_agent - INFO - 
+[Agent] Stage 1: Planning workflow
+2025-12-13 11:29:28,929 - auto_agent - INFO - Creating workflow config for task: 预测违约情况
+2025-12-13 11:29:28,929 - auto_agent - INFO - Workflow configuration created
+2025-12-13 11:29:28,929 - auto_agent - INFO - 
+[Agent] Stage 2: Executing workflow
+2025-12-13 11:29:28,929 - auto_agent - INFO - ================================================================================
+2025-12-13 11:29:28,929 - auto_agent - INFO - 开始执行数据挖掘工作流
+2025-12-13 11:29:28,929 - auto_agent - INFO - ================================================================================
+2025-12-13 11:29:28,930 - auto_agent - INFO - 
+--- 第 1/10 次迭代 ---
+2025-12-13 11:29:28,930 - auto_agent - INFO - 
+[阶段 1] 数据加载
+2025-12-13 11:29:28,930 - auto_agent - INFO - Loading data from: data/split_tables_complex
+2025-12-13 11:29:28,930 - auto_agent - INFO - Loading table 'campaign_history' from campaign_history.csv
+2025-12-13 11:29:28,941 - auto_agent - INFO - Loaded 22500 rows from 'campaign_history'
+2025-12-13 11:29:28,941 - auto_agent - INFO - Loading table 'client_financials' from client_financials.csv
+2025-12-13 11:29:28,949 - auto_agent - INFO - Loaded 22500 rows from 'client_financials'
+2025-12-13 11:29:28,949 - auto_agent - INFO - Loading table 'client_demographics' from client_demographics.csv
+2025-12-13 11:29:28,960 - auto_agent - INFO - Loaded 22500 rows from 'client_demographics'
+2025-12-13 11:29:28,960 - auto_agent - INFO - Loading table 'target_label' from target_label.csv
+2025-12-13 11:29:28,967 - auto_agent - INFO - Loaded 22500 rows from 'target_label'
+2025-12-13 11:29:28,967 - auto_agent - INFO - Loading table 'macro_monthly' from macro_monthly.csv
+2025-12-13 11:29:29,001 - auto_agent - INFO - Loaded 22500 rows from 'macro_monthly'
+2025-12-13 11:29:29,001 - auto_agent - INFO - Loading table 'campaign_current' from campaign_current.csv
+2025-12-13 11:29:29,016 - auto_agent - INFO - Loaded 22500 rows from 'campaign_current'
+2025-12-13 11:29:29,016 - auto_agent - INFO - Loading table 'macro_quarterly' from macro_quarterly.csv
+2025-12-13 11:29:29,024 - auto_agent - INFO - Loaded 22500 rows from 'macro_quarterly'
+2025-12-13 11:29:29,025 - auto_agent - INFO - Loading table 'macro_daily' from macro_daily.csv
+2025-12-13 11:29:29,030 - auto_agent - INFO - Loaded 22500 rows from 'macro_daily'
+2025-12-13 11:29:29,030 - auto_agent - INFO - Successfully loaded 8 tables
+2025-12-13 11:29:29,030 - auto_agent - INFO - Starting table joins with 7 specifications
+2025-12-13 11:29:29,030 - auto_agent - INFO - Join 1: campaign_history (22500 rows) left join client_financials (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,034 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,035 - auto_agent - INFO - Join 2: result (22500 rows) left join client_demographics (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,040 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,040 - auto_agent - INFO - Join 3: result (22500 rows) left join target_label (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,046 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,047 - auto_agent - INFO - Join 4: result (22500 rows) left join macro_monthly (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,051 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,051 - auto_agent - INFO - Join 5: result (22500 rows) left join campaign_current (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,055 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,055 - auto_agent - INFO - Join 6: result (22500 rows) left join macro_quarterly (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,065 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,065 - auto_agent - INFO - Join 7: result (22500 rows) left join macro_daily (22500 rows) on client_id=client_id
+2025-12-13 11:29:29,068 - auto_agent - INFO - Join result: 22500 rows
+2025-12-13 11:29:29,069 - auto_agent - INFO - All joins completed successfully
+2025-12-13 11:29:29,097 - auto_agent - INFO - 
+[Stage 2] Data Preprocessing
+2025-12-13 11:29:29,100 - auto_agent - INFO - Handling missing values
+2025-12-13 11:29:29,116 - auto_agent - INFO - Missing values before: {}
+2025-12-13 11:29:29,138 - auto_agent - INFO - Missing values after: {}
+2025-12-13 11:29:29,139 - auto_agent - INFO - Handling outliers
+2025-12-13 11:29:29,142 - auto_agent - INFO - 自动检测到 8 个分类列: ['poutcome', 'default', 'housing', 'job', 'marital', 'contact', 'month', 'day_of_week']
+2025-12-13 11:29:29,142 - auto_agent - INFO - Encoding categorical features
+2025-12-13 11:29:29,148 - auto_agent - INFO - Label encoded column 'poutcome'
+2025-12-13 11:29:29,152 - auto_agent - INFO - Label encoded column 'default'
+2025-12-13 11:29:29,156 - auto_agent - INFO - Label encoded column 'housing'
+2025-12-13 11:29:29,159 - auto_agent - INFO - Label encoded column 'job'
+2025-12-13 11:29:29,163 - auto_agent - INFO - Label encoded column 'marital'
+2025-12-13 11:29:29,167 - auto_agent - INFO - Label encoded column 'contact'
+2025-12-13 11:29:29,171 - auto_agent - INFO - Label encoded column 'month'
+2025-12-13 11:29:29,201 - auto_agent - INFO - Label encoded column 'day_of_week'
+2025-12-13 11:29:29,201 - auto_agent - INFO - 
+[Stage 3] Feature Engineering
+2025-12-13 11:29:29,207 - auto_agent - INFO - Generating 0 feature(s)
+2025-12-13 11:29:29,210 - auto_agent - INFO - Feature generation completed. DataFrame now has 20 columns
+2025-12-13 11:29:29,211 - auto_agent - INFO - Selecting features using method: k_best
+2025-12-13 11:29:29,255 - auto_agent - INFO - Selected 19 features using K-best
+2025-12-13 11:29:29,260 - auto_agent - INFO - 
+[Stage 4] Model Training
+2025-12-13 11:29:29,262 - auto_agent - INFO - Training lightgbm model
+2025-12-13 11:29:29,301 - auto_agent - INFO - Training set: 18000 samples, Validation set: 4500 samples
+2025-12-13 11:29:30,219 - auto_agent - INFO - LightGBM model trained
+2025-12-13 11:29:30,388 - auto_agent - ERROR - Model training error: pos_label=1 is not a valid label. It should be one of ['no', 'yes']
+2025-12-13 11:29:30,397 - auto_agent - INFO - 
+[Agent] Stage 3: Generating report
+2025-12-13 11:29:30,397 - auto_agent - INFO - 
+================================================================================
+2025-12-13 11:29:30,397 - auto_agent - INFO - Task Execution Complete
+2025-12-13 11:29:30,397 - auto_agent - INFO - ================================================================================
+2025-12-13 11:29:30,397 - auto_agent - ERROR - ✗ 任务失败: Unknown

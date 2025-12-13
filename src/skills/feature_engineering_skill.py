@@ -85,6 +85,11 @@ class FeatureEngineeringSkill:
         df_copy = df.copy()
 
         for spec in feature_specs:
+            # Skip if spec is not a dictionary
+            if not isinstance(spec, dict):
+                self.logger.warning(f"Skipping invalid feature spec (not a dict): {spec}")
+                continue
+
             feature_type = spec.get('type')
 
             try:

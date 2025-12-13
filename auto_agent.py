@@ -63,7 +63,9 @@ async def run_auto_agent(task_description: str, data_path: str, verbose: bool = 
             task_description=task_description
         )
     except Exception as e:
+        import traceback
         logger.error(f"生成配置失败: {e}")
+        logger.error(f"详细错误信息:\n{traceback.format_exc()}")
         return {'status': 'error', 'reason': str(e)}
 
     if verbose:
@@ -96,6 +98,11 @@ async def run_auto_agent(task_description: str, data_path: str, verbose: bool = 
             logger.info("✓ 任务完成成功!")
             output_file = f"{preferences.get('output_path', './output')}/{preferences.get('output_filename', 'predictions.csv')}"
             print(f"输出文件: {output_file}")
+        elif result['status'] == 'partial':
+            logger.warning(f"⚠ 任务部分完成: {result.get('reason', 'Performance below threshold')}")
+            output_file = f"{preferences.get('output_path', './output')}/{preferences.get('output_filename', 'predictions.csv')}"
+            print(f"输出文件: {output_file}")
+            print("注意: 模型性能未达到预设阈值，但已生成预测结果。")
         else:
             logger.error(f"✗ 任务失败: {result.get('reason', 'Unknown')}")
         print("="*60)
@@ -109,7 +116,7 @@ def main():
         description='自动化数据挖掘Agent - 根据自然语言自动生成配置'
     )
     parser.add_argument(
-        'task',
+        '--task',
         type=str,
         help='任务描述 (例如: "预测下月电费逾期用户")'
     )
@@ -142,7 +149,8 @@ def main():
     ))
 
     # Exit code based on result
-    sys.exit(0 if result.get('status') == 'success' else 1)
+    # Both 'success' and 'partial' are considered successful completions
+    sys.exit(0 if result.get('status') in ['success', 'partial'] else 1)
 
 
 if __name__ == '__main__':

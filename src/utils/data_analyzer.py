@@ -52,7 +52,7 @@ class DataAnalyzer:
             data_path: Path to directory containing CSV files
 
         Returns:
-            Dictionary with file information
+            Dictionary with file information including categorical value distributions
         """
         path = Path(data_path)
         if not path.exists():
@@ -62,15 +62,28 @@ class DataAnalyzer:
 
         for csv_file in path.glob("*.csv"):
             try:
-                # Read first few rows to understand structure
-                df = pd.read_csv(csv_file, nrows=5)
+                # Read full file to get complete information
+                df = pd.read_csv(csv_file)
+
+                # Identify categorical columns (object type)
+                categorical_cols = df.select_dtypes(include=['object']).columns.tolist()
+
+                # Get unique values for categorical columns
+                categorical_values = {}
+                for col in categorical_cols:
+                    unique_vals = df[col].dropna().unique().tolist()
+                    # Limit to reasonable number of unique values
+                    if len(unique_vals) <= 20:
+                        categorical_values[col] = unique_vals
 
                 file_info[csv_file.name] = {
                     'filename': csv_file.name,
                     'columns': list(df.columns),
                     'dtypes': {col: str(dtype) for col, dtype in df.dtypes.items()},
                     'sample_data': df.head(3).to_dict('records'),
-                    'shape': f"{len(pd.read_csv(csv_file))} rows, {len(df.columns)} columns"
+                    'shape': f"{len(df)} rows, {len(df.columns)} columns",
+                    'categorical_columns': categorical_cols,
+                    'categorical_values': categorical_values
                 }
             except Exception as e:
                 file_info[csv_file.name] = {'error': str(e)}
@@ -157,6 +170,11 @@ class DataAnalyzer:
 
         # Validate feature engineering configurations
         for i, feature in enumerate(preferences.get('features', [])):
+            # Skip if feature is not a dictionary (malformed)
+            if not isinstance(feature, dict):
+                errors.append(f"Feature {i+1}: 特征配置必须是字典类型,当前是 {type(feature).__name__}")
+                continue
+
             feature_type = feature.get('type')
 
             if feature_type == 'aggregation':
@@ -343,9 +361,15 @@ Please regenerate the correct configuration, returning only JSON format without 
         """
         # Extract all available columns from file_info
         available_columns = set()
+        all_categorical_values = {}
         for file_data in file_info.values():
+            # Skip if file_data is not a dictionary (e.g., error messages)
+            if not isinstance(file_data, dict):
+                continue
             if 'columns' in file_data:
                 available_columns.update(file_data['columns'])
+            if 'categorical_values' in file_data:
+                all_categorical_values.update(file_data['categorical_values'])
 
         # Use reflection loop with retries
         for attempt in range(self.max_retries):
@@ -357,6 +381,12 @@ Please regenerate the correct configuration, returning only JSON format without 
             if self.config is not None:
                 max_iterations = self.config.get('workflow.max_iterations', 3)
 
+            # Build categorical values info for prompt
+            categorical_info = ""
+            if all_categorical_values:
+                categorical_info = "\n\nCategorical Columns and Their Unique Values:\n"
+                categorical_info += json.dumps(all_categorical_values, ensure_ascii=False, indent=2)
+
             prompt = f"""You are a machine learning expert. Please generate model training preference configurations based on the following task.
 
 Task Description: {task_description}
@@ -366,6 +396,7 @@ Data Information:
 
 Available Column Names List:
 {json.dumps(list(available_columns), ensure_ascii=False, indent=2)}
+{categorical_info}
 
 Please generate a preferences configuration including:
 1. Appropriate model type (model_type): such as lightgbm, xgboost, random_forest, etc.
@@ -373,14 +404,18 @@ Please generate a preferences configuration including:
 3. Performance thresholds (thresholds): f1_score, recall, precision
 4. Missing value handling strategy (missing_values)
 5. Feature engineering configuration (features)
+6. **IMPORTANT**: Categorical encoding configuration (encoding) - for each categorical column, specify how to encode it
 
-CRITICAL Important Rules:
-- In features configuration, you can ONLY use column names from the "Available Column Names List" above
-- You ABSOLUTELY CANNOT use column names that do not exist in the list
-- The target_col for aggregation must be a numeric type column
-- DO NOT use ID columns (such as equipment_id, customer_id, etc. ending with _id) in aggregation's group_by
-  Because ID columns will be automatically removed during data preprocessing, using them will cause feature generation to fail
-- If unsure whether feature engineering is needed, you can set features to an empty array []
+CRITICAL Important Rules for Categorical Encoding:
+- For categorical columns with natural ordering (like education levels, time periods, ratings), use "ordinal" encoding with explicit order
+- For categorical columns without ordering (like job type, city names), use "label" encoding
+- The "order" array must list values from LOWEST to HIGHEST semantic meaning
+- Examples of ordinal variables:
+  * education: ["unknown", "illiterate", "basic.4y", "basic.6y", "basic.9y", "high.school", "university.degree", "professional.course"]
+  * month: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+  * day_of_week: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+  * yes/no/unknown columns: ["unknown", "no", "yes"]
+- Use the actual values from the "Categorical Columns and Their Unique Values" section above
 
 Output Format Requirements (must be valid JSON):
 {{{{
@@ -403,19 +438,33 @@ Output Format Requirements (must be valid JSON):
         "strategy": "mean",
         "column_strategies": {{{{}}}}
     }}}},
-    "features": [
-        {{{{
-            "type": "aggregation",
-            "target_col": "some_column",
-            "group_by": ["grouping_column"],
-            "agg_funcs": ["mean", "sum", "count"]
+    "encoding": {{{{
+        "column_encodings": {{{{
+            "education": {{{{
+                "method": "ordinal",
+                "order": ["unknown", "illiterate", "basic.4y", "basic.6y", "basic.9y", "high.school", "university.degree", "professional.course"]
+            }}}},
+            "job": {{{{
+                "method": "label"
+            }}}},
+            "month": {{{{
+                "method": "ordinal",
+                "order": ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+            }}}}
         }}}}
-    ],
+    }}}},
+    "features": [],
     "feature_selection": {{{{
         "method": "k_best",
         "params": {{{{"k": 20}}}}
     }}}}
 }}}}
+
+IMPORTANT Notes:
+- In features configuration, you can ONLY use column names from the "Available Column Names List" above
+- DO NOT use ID columns (ending with _id) in aggregation's group_by
+- If unsure whether feature engineering is needed, set features to an empty array []
+- For encoding, analyze each categorical column's values and determine if there's a natural order
 
 Return only the JSON configuration without any additional explanatory text."""
 
@@ -427,7 +476,7 @@ Return only the JSON configuration without any additional explanatory text."""
                 chat_history=chat_history,
                 settings=self.service.get_prompt_execution_settings_class()(
                     temperature=0.1,
-                    max_tokens=2000
+                    max_tokens=3000
                 )
             )
 
