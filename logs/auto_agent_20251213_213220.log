@@ -1,0 +1,164 @@
+2025-12-13 21:32:20,242 - auto_agent - INFO - 初始化智能数据分析器...
+2025-12-13 21:32:20,278 - auto_agent - INFO - 使用LLM分析数据并生成配置...
+2025-12-13 21:32:40,419 - auto_agent - INFO - 初始化 DataMiningAgent...
+2025-12-13 21:32:40,475 - auto_agent - INFO - LLM 客户端已初始化，使用模型: qwen3-coder:30b
+2025-12-13 21:32:40,475 - auto_agent - INFO - LLM client initialized for intelligent suggestions
+2025-12-13 21:32:40,475 - auto_agent - INFO - DataMiningAgent initialized
+2025-12-13 21:32:40,475 - auto_agent - INFO - 开始任务执行...
+2025-12-13 21:32:40,475 - auto_agent - INFO - ================================================================================
+2025-12-13 21:32:40,475 - auto_agent - INFO - New Task: 逾期风险预测
+2025-12-13 21:32:40,475 - auto_agent - INFO - ================================================================================
+2025-12-13 21:32:40,476 - auto_agent - INFO - 
+[Agent] Stage 1: Planning workflow
+2025-12-13 21:32:40,476 - auto_agent - INFO - Creating workflow config for task: 逾期风险预测
+2025-12-13 21:32:40,476 - auto_agent - INFO - Workflow configuration created
+2025-12-13 21:32:40,476 - auto_agent - INFO - 
+[Agent] Stage 2: Executing workflow
+2025-12-13 21:32:40,476 - auto_agent - INFO - ================================================================================
+2025-12-13 21:32:40,476 - auto_agent - INFO - 开始执行数据挖掘工作流（批量训练模式）
+2025-12-13 21:32:40,476 - auto_agent - INFO - ================================================================================
+2025-12-13 21:32:40,476 - auto_agent - INFO - 配置: 最大迭代轮数=10, 每轮批量运行=5次
+2025-12-13 21:32:40,476 - auto_agent - INFO - 
+[阶段 1] 数据加载
+2025-12-13 21:32:40,476 - auto_agent - INFO - Loading data from: data/equipment_failure
+2025-12-13 21:32:40,476 - auto_agent - INFO - Loading table 'failure_labels' from failure_labels.csv
+2025-12-13 21:32:40,478 - auto_agent - INFO - Loaded 200 rows from 'failure_labels'
+2025-12-13 21:32:40,478 - auto_agent - INFO - Loading table 'sensor_readings' from sensor_readings.csv
+2025-12-13 21:32:40,480 - auto_agent - INFO - Loaded 200 rows from 'sensor_readings'
+2025-12-13 21:32:40,480 - auto_agent - INFO - Loading table 'equipment_info' from equipment_info.csv
+2025-12-13 21:32:40,482 - auto_agent - INFO - Loaded 200 rows from 'equipment_info'
+2025-12-13 21:32:40,482 - auto_agent - INFO - Loading table 'maintenance_history' from maintenance_history.csv
+2025-12-13 21:32:40,483 - auto_agent - INFO - Loaded 200 rows from 'maintenance_history'
+2025-12-13 21:32:40,483 - auto_agent - INFO - Successfully loaded 4 tables
+2025-12-13 21:32:40,484 - auto_agent - INFO - Starting table joins with 3 specifications
+2025-12-13 21:32:40,484 - auto_agent - INFO - Join 1: failure_labels (200 rows) left join sensor_readings (200 rows) on equipment_id=equipment_id
+2025-12-13 21:32:40,486 - auto_agent - INFO - Join result: 200 rows
+2025-12-13 21:32:40,486 - auto_agent - INFO - Join 2: result (200 rows) left join equipment_info (200 rows) on equipment_id=equipment_id
+2025-12-13 21:32:40,488 - auto_agent - INFO - Join result: 200 rows
+2025-12-13 21:32:40,488 - auto_agent - INFO - Join 3: result (200 rows) left join maintenance_history (200 rows) on equipment_id=equipment_id
+2025-12-13 21:32:40,511 - auto_agent - INFO - Join result: 200 rows
+2025-12-13 21:32:40,511 - auto_agent - INFO - All joins completed successfully
+2025-12-13 21:32:40,511 - auto_agent - INFO - 
+[Stage 2] Data Preprocessing
+2025-12-13 21:32:40,511 - auto_agent - INFO - Handling missing values
+2025-12-13 21:32:40,512 - auto_agent - INFO - Missing values before: {}
+2025-12-13 21:32:40,515 - auto_agent - INFO - Missing values after: {}
+2025-12-13 21:32:40,515 - auto_agent - INFO - Handling outliers
+2025-12-13 21:32:40,515 - auto_agent - INFO - 自动检测到 3 个分类列: ['equipment_id', 'equipment_type', 'manufacturer']
+2025-12-13 21:32:40,515 - auto_agent - INFO - 删除 ID 列: ['equipment_id']
+2025-12-13 21:32:40,516 - auto_agent - INFO - 使用 LLM 生成的编码配置:
+2025-12-13 21:32:40,516 - auto_agent - INFO -   equipment_type: label
+2025-12-13 21:32:40,516 - auto_agent - INFO -   manufacturer: label
+2025-12-13 21:32:40,516 - auto_agent - INFO - Encoding categorical features
+2025-12-13 21:32:40,517 - auto_agent - INFO - Label encoded column 'equipment_type'
+2025-12-13 21:32:40,518 - auto_agent - INFO - Label encoded column 'manufacturer'
+2025-12-13 21:32:40,518 - auto_agent - INFO - 
+[Stage 3] Feature Engineering
+2025-12-13 21:32:40,518 - auto_agent - INFO - Generating 16 feature(s)
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): temperature_std
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): noise_level_db
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): maintenance_cost
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): temperature_avg
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): runtime_hours
+2025-12-13 21:32:40,518 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): power_consumption
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): downtime_hours
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): num_alerts
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): failure_risk_score
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): pressure_reading
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): maintenance_frequency_days
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): last_maintenance_days
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): num_repairs
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): vibration_level
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): install_date_days
+2025-12-13 21:32:40,519 - auto_agent - WARNING - Skipping invalid feature spec (not a dict): warranty_months
+2025-12-13 21:32:40,519 - auto_agent - INFO - Feature generation completed. DataFrame now has 20 columns
+2025-12-13 21:32:40,519 - auto_agent - INFO - Selecting features using method: k_best
+2025-12-13 21:32:40,524 - auto_agent - INFO - Selected 15 features using K-best
+2025-12-13 21:32:40,525 - auto_agent - INFO - 
+============================================================
+2025-12-13 21:32:40,525 - auto_agent - INFO - 第 1/10 轮优化
+2025-12-13 21:32:40,525 - auto_agent - INFO - ============================================================
+2025-12-13 21:32:40,525 - auto_agent - INFO - 
+[批量训练] 开始执行 5 次模型训练
+2025-12-13 21:32:40,526 - auto_agent - INFO - 生成 5 个模型配置:
+2025-12-13 21:32:40,526 - auto_agent - INFO -   配置1: lightgbm - n_est=N/A, depth=N/A, lr=N/A
+2025-12-13 21:32:40,526 - auto_agent - INFO -   配置2: xgboost - n_est=100, depth=6, lr=0.1
+2025-12-13 21:32:40,526 - auto_agent - INFO -   配置3: random_forest - n_est=100, depth=10, lr=N/A
+2025-12-13 21:32:40,526 - auto_agent - INFO -   配置4: lightgbm - n_est=150, depth=8, lr=0.08
+2025-12-13 21:32:40,526 - auto_agent - INFO -   配置5: xgboost - n_est=300, depth=5, lr=0.03
+2025-12-13 21:32:40,526 - auto_agent - INFO - 
+  运行 1/5: lightgbm
+2025-12-13 21:32:40,526 - auto_agent - INFO -   参数: {'model_params': {'n_estimators': 200, 'learning_rate': 0.05, 'max_depth': 6, 'num_leaves': 31, 'objective': 'binary', 'metric': 'binary_logloss', 'is_unbalance': True}, 'test_size': 0.2, 'random_state': 42}
+2025-12-13 21:32:40,526 - auto_agent - INFO - Training lightgbm model
+2025-12-13 21:32:40,528 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-12-13 21:32:40,665 - auto_agent - INFO - LightGBM model trained
+2025-12-13 21:32:40,686 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.95, 'precision': 0.75, 'recall': 0.75, 'f1_score': 0.75, 'roc_auc': 0.9652777777777778}
+2025-12-13 21:32:40,686 - auto_agent - INFO -   结果: F1=0.7500, Recall=0.7500, Precision=0.7500
+2025-12-13 21:32:40,686 - auto_agent - INFO - 
+  运行 2/5: xgboost
+2025-12-13 21:32:40,686 - auto_agent - INFO -   参数: {'n_estimators': 100, 'learning_rate': 0.1, 'max_depth': 6, 'random_state': 42}
+2025-12-13 21:32:40,686 - auto_agent - INFO - Training xgboost model
+2025-12-13 21:32:40,688 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-12-13 21:32:40,737 - auto_agent - INFO - XGBoost model trained
+2025-12-13 21:32:40,753 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.95, 'precision': 0.75, 'recall': 0.75, 'f1_score': 0.75, 'roc_auc': 0.9722222222222222}
+2025-12-13 21:32:40,753 - auto_agent - INFO -   结果: F1=0.7500, Recall=0.7500, Precision=0.7500
+2025-12-13 21:32:40,753 - auto_agent - INFO - 
+  运行 3/5: random_forest
+2025-12-13 21:32:40,753 - auto_agent - INFO -   参数: {'n_estimators': 100, 'max_depth': 10, 'random_state': 42, 'class_weight': 'balanced'}
+2025-12-13 21:32:40,753 - auto_agent - INFO - Training random_forest model
+2025-12-13 21:32:40,755 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-12-13 21:32:40,943 - auto_agent - INFO - Random Forest model trained
+2025-12-13 21:32:40,971 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.925, 'precision': 0.6, 'recall': 0.75, 'f1_score': 0.6666666666666666, 'roc_auc': 0.9791666666666666}
+2025-12-13 21:32:40,971 - auto_agent - INFO -   结果: F1=0.6667, Recall=0.7500, Precision=0.6000
+2025-12-13 21:32:40,972 - auto_agent - INFO - 
+  运行 4/5: lightgbm
+2025-12-13 21:32:40,972 - auto_agent - INFO -   参数: {'n_estimators': 150, 'learning_rate': 0.08, 'max_depth': 8, 'random_state': 45, 'is_unbalance': True}
+2025-12-13 21:32:40,972 - auto_agent - INFO - Training lightgbm model
+2025-12-13 21:32:40,973 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-12-13 21:32:40,994 - auto_agent - INFO - LightGBM model trained
+2025-12-13 21:32:41,018 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.925, 'precision': 1.0, 'recall': 0.25, 'f1_score': 0.4, 'roc_auc': 0.9722222222222222}
+2025-12-13 21:32:41,019 - auto_agent - INFO -   结果: F1=0.4000, Recall=0.2500, Precision=1.0000
+2025-12-13 21:32:41,019 - auto_agent - INFO - 
+  运行 5/5: xgboost
+2025-12-13 21:32:41,019 - auto_agent - INFO -   参数: {'n_estimators': 300, 'learning_rate': 0.03, 'max_depth': 5, 'random_state': 46}
+2025-12-13 21:32:41,019 - auto_agent - INFO - Training xgboost model
+2025-12-13 21:32:41,020 - auto_agent - INFO - Training set: 160 samples, Validation set: 40 samples
+2025-12-13 21:32:41,036 - auto_agent - INFO - XGBoost model trained
+2025-12-13 21:32:41,046 - auto_agent - INFO - Model training completed. Validation metrics: {'accuracy': 0.975, 'precision': 0.8, 'recall': 1.0, 'f1_score': 0.8888888888888888, 'roc_auc': 0.986111111111111}
+2025-12-13 21:32:41,046 - auto_agent - INFO -   结果: F1=0.8889, Recall=1.0000, Precision=0.8000
+2025-12-13 21:32:41,046 - auto_agent - INFO - 
+[批量训练摘要]
+2025-12-13 21:32:41,046 - auto_agent - INFO -   F1 Score: min=0.4000, max=0.8889, avg=0.6911
+2025-12-13 21:32:41,046 - auto_agent - INFO -   各模型表现:
+2025-12-13 21:32:41,046 - auto_agent - INFO -     lightgbm: avg=0.5750, max=0.7500, runs=2
+2025-12-13 21:32:41,046 - auto_agent - INFO -     xgboost: avg=0.8194, max=0.8889, runs=2
+2025-12-13 21:32:41,046 - auto_agent - INFO -     random_forest: avg=0.6667, max=0.6667, runs=1
+2025-12-13 21:32:41,046 - auto_agent - INFO - 
+[统一反馈分析] 分析所有运行结果
+2025-12-13 21:32:41,046 - auto_agent - INFO - 
+最佳模型: xgboost
+2025-12-13 21:32:41,046 - auto_agent - INFO - 最佳指标: {'accuracy': 0.975, 'precision': 0.8, 'recall': 1.0, 'f1_score': 0.8888888888888888, 'roc_auc': 0.986111111111111}
+2025-12-13 21:32:41,046 - auto_agent - INFO - 正在分析指标
+2025-12-13 21:32:41,046 - auto_agent - INFO - 指标分析完成：发现 0 个问题
+2025-12-13 21:32:41,047 - auto_agent - INFO - 
+✓ 达标的指标：
+  - precision: 0.8000 (>= 0.8)
+  - recall: 1.0000 (>= 0.8)
+  - f1_score: 0.8889 (>= 0.85)
+
+✓ 所有指标都达到或超过阈值！
+2025-12-13 21:32:41,047 - auto_agent - INFO - ✓ 找到满足阈值的模型，生成预测结果
+2025-12-13 21:32:41,047 - auto_agent - INFO - 
+[Stage 7] Prediction Generation
+2025-12-13 21:32:41,047 - auto_agent - INFO - Generating predictions for 200 samples
+2025-12-13 21:32:41,050 - auto_agent - INFO - Predictions generated. Positive class: 20, Negative class: 180
+2025-12-13 21:32:41,050 - auto_agent - INFO - Formatting prediction output
+2025-12-13 21:32:41,056 - auto_agent - INFO - Predictions saved to output/predictions.csv
+2025-12-13 21:32:41,059 - auto_agent - INFO - Model saved to ./output/model.pkl
+2025-12-13 21:32:41,059 - auto_agent - INFO - 
+[Agent] Stage 3: Generating report
+2025-12-13 21:32:41,060 - auto_agent - INFO - 
+================================================================================
+2025-12-13 21:32:41,060 - auto_agent - INFO - Task Execution Complete
+2025-12-13 21:32:41,060 - auto_agent - INFO - ================================================================================
+2025-12-13 21:32:41,060 - auto_agent - INFO - ✓ 任务完成成功!

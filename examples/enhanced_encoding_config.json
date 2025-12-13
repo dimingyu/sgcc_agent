@@ -1,0 +1,249 @@
+{
+  "description": "Enhanced categorical encoding configuration examples",
+  "encoding_methods": {
+    "label": {
+      "description": "Convert categorical values to integers (0, 1, 2, ...)",
+      "use_case": "Suitable for tree-based models (Random Forest, XGBoost, LightGBM)",
+      "pros": ["Memory efficient", "Fast", "Works well with tree models"],
+      "cons": ["Implies ordering that may not exist", "Not suitable for linear models"],
+      "config_example": {
+        "method": "label"
+      }
+    },
+    "onehot": {
+      "description": "Create binary columns for each category",
+      "use_case": "Suitable for linear models, neural networks, categories with no natural order",
+      "pros": ["No ordinal relationship implied", "Interpretable", "Works with all models"],
+      "cons": ["High dimensionality for high-cardinality features", "Memory intensive"],
+      "config_example": {
+        "method": "onehot",
+        "drop_first": true,
+        "prefix": "category"
+      }
+    },
+    "ordinal": {
+      "description": "Encode with custom order (e.g., low < medium < high)",
+      "use_case": "Ordered categorical variables like education level, ratings",
+      "pros": ["Preserves natural ordering", "Memory efficient"],
+      "cons": ["Requires domain knowledge", "Assumes equal spacing between categories"],
+      "config_example": {
+        "method": "ordinal",
+        "order": ["elementary", "middle_school", "high_school", "bachelor", "master", "phd"]
+      }
+    },
+    "word2vec": {
+      "description": "Learn dense vector embeddings for categories",
+      "use_case": "High-cardinality categorical features, capturing semantic relationships",
+      "pros": ["Dense representation", "Can capture semantic similarity", "Fixed dimensionality"],
+      "cons": ["Requires sufficient data", "Less interpretable", "Computationally more expensive"],
+      "config_example": {
+        "method": "word2vec",
+        "vector_size": 10,
+        "window": 3,
+        "min_count": 1,
+        "epochs": 10,
+        "sg": 0
+      },
+      "parameters": {
+        "vector_size": "Dimension of embedding vectors (default: 10)",
+        "window": "Context window size (default: 3)",
+        "min_count": "Minimum frequency for a category to be included (default: 1)",
+        "epochs": "Number of training iterations (default: 10)",
+        "sg": "Training algorithm: 0=CBOW, 1=Skip-gram (default: 0)"
+      }
+    },
+    "word2vec_sum": {
+      "description": "Word2Vec embeddings with aggregation for multi-value columns",
+      "use_case": "Columns with multiple values separated by delimiter (e.g., 'sports,music,reading')",
+      "pros": ["Handles multi-value fields", "Aggregate multiple embeddings", "Fixed dimensionality"],
+      "cons": ["More complex to configure", "Requires separator specification"],
+      "config_example": {
+        "method": "word2vec_sum",
+        "separator": ",",
+        "aggregation": "mean",
+        "vector_size": 20,
+        "window": 3,
+        "min_count": 1,
+        "epochs": 10
+      },
+      "parameters": {
+        "separator": "Delimiter for multi-value fields (default: ',')",
+        "aggregation": "How to combine vectors: 'sum' or 'mean' (default: 'mean')",
+        "vector_size": "Dimension of embedding vectors (default: 10)",
+        "window": "Context window size (default: 3)",
+        "min_count": "Minimum frequency (default: 1)",
+        "epochs": "Number of training iterations (default: 10)"
+      }
+    },
+    "word2vec_pca": {
+      "description": "Word2Vec embeddings with PCA dimensionality reduction",
+      "use_case": "High-cardinality features that need dimensionality reduction",
+      "pros": ["Reduces dimensionality", "Removes noise", "Captures main variance"],
+      "cons": ["Two-step process", "May lose some information", "Requires tuning n_components"],
+      "config_example": {
+        "method": "word2vec_pca",
+        "vector_size": 50,
+        "n_components": 10,
+        "window": 3,
+        "min_count": 1,
+        "epochs": 10
+      },
+      "parameters": {
+        "vector_size": "Initial embedding dimension (default: 50)",
+        "n_components": "Target dimensions after PCA (default: 10)",
+        "window": "Context window size (default: 3)",
+        "min_count": "Minimum frequency (default: 1)",
+        "epochs": "Number of training iterations (default: 10)"
+      }
+    }
+  },
+  "complete_example": {
+    "description": "Complete configuration using all encoding methods",
+    "encoding": {
+      "column_encodings": {
+        "gender": {
+          "method": "label",
+          "comment": "Binary categorical - label encoding is efficient"
+        },
+        "country": {
+          "method": "onehot",
+          "drop_first": true,
+          "prefix": "country",
+          "comment": "Low cardinality, no natural order - one-hot is best"
+        },
+        "education_level": {
+          "method": "ordinal",
+          "order": ["elementary", "middle_school", "high_school", "bachelor", "master", "phd"],
+          "comment": "Natural ordering exists - use ordinal encoding"
+        },
+        "occupation": {
+          "method": "word2vec",
+          "vector_size": 15,
+          "window": 3,
+          "min_count": 1,
+          "epochs": 20,
+          "comment": "High cardinality, may have semantic relationships"
+        },
+        "skills": {
+          "method": "word2vec_sum",
+          "separator": ",",
+          "aggregation": "mean",
+          "vector_size": 20,
+          "window": 3,
+          "min_count": 1,
+          "epochs": 15,
+          "comment": "Multi-value field like 'Python,Java,SQL'"
+        },
+        "product_category": {
+          "method": "word2vec_pca",
+          "vector_size": 50,
+          "n_components": 10,
+          "window": 3,
+          "min_count": 1,
+          "epochs": 20,
+          "comment": "Very high cardinality - reduce dimensions with PCA"
+        }
+      }
+    }
+  },
+  "selection_guide": {
+    "cardinality": {
+      "low_cardinality": {
+        "range": "2-10 unique values",
+        "recommended": ["label", "onehot"],
+        "examples": ["gender", "yes/no", "ratings"]
+      },
+      "medium_cardinality": {
+        "range": "10-50 unique values",
+        "recommended": ["label", "word2vec"],
+        "examples": ["country", "product_type", "department"]
+      },
+      "high_cardinality": {
+        "range": "50-1000 unique values",
+        "recommended": ["word2vec", "word2vec_pca"],
+        "examples": ["city", "product_id", "user_id"]
+      },
+      "very_high_cardinality": {
+        "range": ">1000 unique values",
+        "recommended": ["word2vec_pca", "target_encoding"],
+        "examples": ["postal_code", "item_id", "transaction_id"]
+      }
+    },
+    "model_type": {
+      "tree_based": {
+        "models": ["Random Forest", "XGBoost", "LightGBM", "CatBoost"],
+        "recommended": ["label", "ordinal"],
+        "note": "Tree models handle label encoding well"
+      },
+      "linear_models": {
+        "models": ["Logistic Regression", "Linear Regression", "SVM"],
+        "recommended": ["onehot", "word2vec"],
+        "note": "Linear models need proper scaling and no ordinal assumptions"
+      },
+      "neural_networks": {
+        "models": ["Deep Neural Networks", "CNN", "RNN"],
+        "recommended": ["onehot", "word2vec", "word2vec_pca"],
+        "note": "Embeddings work very well with neural networks"
+      }
+    },
+    "data_characteristics": {
+      "ordered": {
+        "description": "Categories have natural ordering",
+        "recommended": ["ordinal"],
+        "examples": ["education_level", "age_group", "rating"]
+      },
+      "unordered": {
+        "description": "No natural ordering exists",
+        "recommended": ["label", "onehot", "word2vec"],
+        "examples": ["color", "country", "product_name"]
+      },
+      "multi_value": {
+        "description": "Multiple values in one field",
+        "recommended": ["word2vec_sum"],
+        "examples": ["tags", "skills", "interests"]
+      },
+      "semantic_similarity": {
+        "description": "Categories may have semantic relationships",
+        "recommended": ["word2vec", "word2vec_pca"],
+        "examples": ["job_title", "product_description", "location"]
+      }
+    }
+  },
+  "best_practices": {
+    "general": [
+      "Start simple: Try label encoding first for tree models",
+      "Monitor dimensionality: One-hot encoding can explode feature space",
+      "Validate semantics: Check if learned embeddings make sense",
+      "Consider model type: Match encoding to model requirements",
+      "Handle unknown categories: Plan for categories not seen in training"
+    ],
+    "word2vec_specific": [
+      "Need sufficient data: Word2Vec works better with more samples",
+      "Tune vector_size: Start with 10-20, increase for complex relationships",
+      "Adjust window: Smaller window for focused context, larger for broader",
+      "Use PCA for reduction: If initial embeddings are too high-dimensional",
+      "Aggregate thoughtfully: Choose 'sum' vs 'mean' based on data semantics"
+    ],
+    "performance": [
+      "Label encoding: Fastest, most memory efficient",
+      "One-hot encoding: Fast but memory intensive for high cardinality",
+      "Word2Vec: Slower training but efficient inference",
+      "Word2Vec+PCA: Additional overhead but better generalization"
+    ]
+  },
+  "common_pitfalls": {
+    "label_encoding": [
+      "Don't use label encoding for linear models without ordinal meaning",
+      "Random integer assignment can mislead models"
+    ],
+    "onehot_encoding": [
+      "Avoid for high cardinality features (>50 categories)",
+      "Can cause memory issues and overfitting"
+    ],
+    "word2vec": [
+      "Requires sufficient samples per category (at least 5-10)",
+      "May not work well with very rare categories",
+      "Embeddings trained on small datasets may be noisy"
+    ]
+  }
+}

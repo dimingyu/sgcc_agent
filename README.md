@@ -1,325 +1,276 @@
-# GenericDataMiningAgent - 智能数据挖掘Agent
+# 智能数据挖掘Agent
 
-一个基于 Semantic Kernel 理念的 LLM Agent，能够**自动化**地执行各类数据挖掘任务。
+基于LLM的自动化数据挖掘系统，能够根据自然语言描述自动分析数据、生成配置并执行机器学习任务。
 
-## ✨ 核心特性
+## 快速开始
 
-### 🤖 智能配置生成 (NEW!)
+### 1. 运行自动Agent（推荐）
 
-使用本地LLM (Ollama + Qwen3-Coder-30B) **自动分析数据**并**生成配置**:
-- 只需输入任务描述和数据路径
-- 自动生成 `data_info` 和 `preferences` 配置
-- 零配置,开箱即用
+使用LLM自动分析数据并生成配置：
+
+```bash
+python auto_agent.py --task "逾期风险预测" --data-path "data/split_tables_complex"
+```
+
+### 2. 运行冠军方法
+
+两种方式运行冠军方案：
+
+**方式A：使用Agent框架**
+```bash
+python run_champion_params.py
+```
+
+**方式B：直接训练（不使用Agent）**
+```bash
+python train_champion_direct.py
+```
+
+## 核心特性
+
+### 🤖 智能配置生成
+
+- **零配置**：只需输入任务描述和数据路径
+- **自动分析**：LLM自动分析数据结构和关系
+- **反思机制**：自动检测并修正配置错误（最多3次重试）
+- **配置验证**：自动验证表连接、列名等配置正确性
 
 ### 🎯 模块化技能系统
 
-- **DataLoaderSkill**: 数据加载和表连接
-- **DataPreprocessingSkill**: 缺失值处理、异常值处理、特征编码
-- **FeatureEngineeringSkill**: 特征生成和特征选择
-- **ModelTrainingSkill**: 多种机器学习模型训练
-- **PredictionSkill**: 预测生成和结果输出
-- **FeedbackAnalysisSkill**: 性能分析和策略调整建议
-- **DataMiningWorkflowSkill**: 核心工作流编排
+6大核心技能模块：
 
-### 💡 智能决策能力
+1. **DataLoaderSkill** - 数据加载和多表连接
+2. **DataPreprocessingSkill** - 数据预处理和编码
+3. **FeatureEngineeringSkill** - 特征工程和选择
+4. **ModelTrainingSkill** - 模型训练和评估
+5. **PredictionSkill** - 预测生成和输出
+6. **FeedbackAnalysisSkill** - 性能分析和优化建议
 
-- 自动评估模型性能
-- 基于反馈调整工作流参数
-- 支持多次迭代优化
-- 智能错误恢复
+### 💡 智能优化
 
-## 🚀 快速开始
+- **自动迭代**：基于性能指标自动调整参数
+- **批量训练**：每次迭代训练多个模型，选择最优
+- **LLM分析**：智能分析失败原因并提供优化建议
+- **最大迭代次数可配置**：通过命令行、配置文件或环境变量设置
 
-### 方式1: 智能Agent (推荐) 🔥
+## 架构设计
 
-**只需一句话描述任务!**
+```
+┌─────────────────────────────────────────────┐
+│         DataMiningAgent (主代理)             │
+│  - 接收任务描述                              │
+│  - 协调各组件                                │
+│  - 维护执行上下文                            │
+└──────────────┬──────────────────────────────┘
+               │
+               ▼
+    ┌──────────────────┐
+    │  Planner (规划器) │
+    │  - 生成工作流配置 │
+    └──────────┬───────┘
+               │
+               ▼
+    ┌────────────────────────────┐
+    │  DataMiningWorkflowSkill   │
+    │  - 执行完整工作流          │
+    │  - 批量模型训练            │
+    │  - 反馈循环优化            │
+    └────────────┬───────────────┘
+                 │
+                 ▼
+    ┌──────────────────────────────┐
+    │    6大核心技能模块           │
+    │  - DataLoader                │
+    │  - Preprocessing             │
+    │  - FeatureEngineering        │
+    │  - ModelTraining             │
+    │  - Prediction                │
+    │  - FeedbackAnalysis          │
+    └──────────────────────────────┘
+```
 
-#### 交互式使用
+## 执行流程
+
+```
+数据加载 → 数据预处理 → 特征工程 → 批量模型训练
+    ↓                                    ↓
+ 多表连接                           评估选最优
+    ↓                                    ↓
+特征编码                         性能达标？
+                                      ↓
+                                  是 → 生成预测
+                                      ↓
+                                  否 → LLM分析
+                                      ↓
+                                  调整参数重试
+                                 (最多N次迭代)
+```
+
+## 配置系统
+
+### 智能配置生成
+
+系统使用本地LLM (Ollama + Qwen3-Coder-30B) 自动生成两部分配置：
+
+1. **data_info** - 数据结构配置
+   - 表定义和文件路径
+   - 多表连接规则
+   - 目标列定义
+
+2. **preferences** - 训练偏好配置
+   - 模型类型和参数
+   - 编码策略（Label/Ordinal/OneHot/Word2Vec）
+   - 特征工程配置
+   - 性能阈值
+
+### 反思机制
+
+配置生成支持自动错误检测和修正：
+
+```
+生成配置 → 验证配置 → 发现错误？
+                         ↓
+                      是 → 反馈给LLM
+                         ↓
+                      修正配置
+                         ↓
+                      重新验证
+                    (最多3次重试)
+```
+
+**验证规则**：
+- 表名和列名必须存在
+- Join配置必须正确
+- 目标列必须在某个表中
+- 特征工程引用的列必须可用
+- 不允许使用ID列作为group_by
+
+### 最大迭代次数配置
+
+支持3种配置方式（优先级从高到低）：
+
+1. **命令行参数**：
 ```bash
-python smart_agent.py
+python auto_agent.py --task "预测" --max-iterations 5
 ```
-按提示输入任务描述和数据路径即可。
 
-#### 命令行使用
+2. **环境变量**：
 ```bash
-python auto_agent.py "预测下月电费逾期用户" --data-path ./data/feerisk
+export MAX_ITERATIONS=5
 ```
 
-#### 测试环境
+3. **配置文件** `.env`：
+```
+MAX_ITERATIONS=5
+```
+
+默认值：3次迭代
+
+## 冠军方案
+
+系统包含验证过的冠军方案配置：
+
+**模型**: LightGBM
+
+**关键参数**:
+- `learning_rate: 0.005` - 小学习率
+- `n_estimators: 2000` - 大量树
+- `num_leaves: 31` - 树复杂度
+- `reg_alpha: 0.25, reg_lambda: 0.25` - 正则化
+
+**编码策略**:
+- `education, month, day_of_week`: Ordinal encoding (保留顺序)
+- `job, marital, contact`: Label encoding
+- `default, housing, loan, poutcome`: Ordinal encoding
+
+**运行方式**:
 ```bash
-python test_analyzer.py
+# 使用Agent框架
+python run_champion_params.py
+
+# 或直接训练
+python train_champion_direct.py
 ```
 
-### 方式2: 手动配置 (高级用户)
+## 技术栈
 
-```python
-from agent.data_mining_agent import DataMiningAgent
-from utils.config import Config
+- **Agent框架**: Semantic Kernel理念
+- **LLM**: Ollama + Qwen3-Coder-30B
+- **机器学习**: LightGBM, XGBoost, RandomForest
+- **数据处理**: Pandas, Scikit-learn
+- **特征编码**: Word2Vec支持
 
-# 初始化
-config = Config()
-agent = DataMiningAgent(config=config)
+## 项目结构
 
-# 手动定义配置
-data_info = {
-    'data_path': './data/feerisk',
-    'table_specs': [...],  # 详细配置
-    'target_column': 'is_overdue'
-}
-
-preferences = {
-    'model_type': 'lightgbm',
-    'thresholds': {'f1_score': 0.85}
-}
-
-# 执行任务
-result = agent.execute_task(
-    task_description="预测下月电费逾期用户",
-    data_info=data_info,
-    preferences=preferences
-)
+```
+sgcc_agent/
+├── auto_agent.py              # 自动Agent主程序
+├── run_champion_params.py     # 冠军方案（Agent框架）
+├── train_champion_direct.py   # 冠军方案（直接训练）
+├── src/
+│   ├── agent/
+│   │   └── data_mining_agent.py      # 主Agent
+│   ├── planner/
+│   │   └── data_mining_planner.py    # 工作流规划器
+│   ├── skills/
+│   │   ├── data_loader_skill.py      # 数据加载
+│   │   ├── data_preprocessing_skill.py    # 数据预处理
+│   │   ├── feature_engineering_skill.py   # 特征工程
+│   │   ├── model_training_skill.py        # 模型训练
+│   │   ├── prediction_skill.py            # 预测生成
+│   │   ├── feedback_analysis_skill.py     # 反馈分析
+│   │   └── data_mining_workflow_skill.py  # 工作流编排
+│   ├── memory/
+│   │   └── short_term_memory.py      # 短期记忆
+│   └── utils/
+│       ├── config.py              # 配置管理
+│       ├── logger.py              # 日志系统
+│       ├── llm_client.py          # LLM客户端
+│       └── data_analyzer.py       # 智能数据分析器
+├── data/                      # 数据目录
+├── output/                    # 输出目录
+└── docs/                      # 文档目录
 ```
 
-查看完整示例: [example.py](example.py)
+## 输出文件
 
-## 📦 安装
+运行完成后会生成：
 
-### 1. 安装依赖
+- `output/predictions.csv` - 预测结果（自动Agent）
+- `output/predictions_champion.csv` - 预测结果（冠军方案Agent）
+- `output/predictions_champion_direct.csv` - 预测结果（冠军方案直接）
+- `output/model.pkl` - 训练好的模型
+- `logs/auto_agent_*.log` - 执行日志
+
+## 依赖安装
+
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. 配置环境变量
-```bash
-cp .env.example .env
-```
+主要依赖：
+- semantic-kernel
+- pandas
+- scikit-learn
+- lightgbm
+- xgboost
 
-编辑 `.env`:
-```env
-# Ollama Configuration
-OLLAMA_HOST=http://114.212.84.40:57562
-OLLAMA_MODEL=qwen3-coder:30b
+## 最佳实践
 
-# Project Configuration
-DATA_PATH=./data
-OUTPUT_PATH=./output
-F1_THRESHOLD=0.85
-```
+### 数据准备
+- 确保CSV文件编码一致（推荐UTF-8）
+- 表之间通过ID列关联
+- 目标列必须在某个表中
 
-### 3. 准备数据
-将CSV文件放入 `data/` 目录。项目包含示例数据 `data/feerisk/`:
-- `user_info.csv` - 用户基本信息
-- `payment_history.csv` - 支付历史
-- `labels.csv` - 标签数据
+### 任务描述
+- 清晰描述预测目标
+- 例如："预测客户是否会逾期"、"预测用户流失风险"
 
-## 📖 使用指南
+### 性能优化
+- 使用LightGBM处理大规模数据
+- 调整max_iterations控制训练时间
+- 批量训练提高模型选择质量
 
-### 智能Agent使用
+## 许可证
 
-#### 基础示例
-```bash
-# 使用默认数据
-python auto_agent.py "预测下月电费逾期用户"
-
-# 指定数据路径
-python auto_agent.py "预测客户流失" --data-path ./data/churn
-
-# 安静模式(适合脚本调用)
-python auto_agent.py "信用评分" --data-path ./data/credit --quiet
-```
-
-#### Python代码中使用
-```python
-import asyncio
-from utils.config import Config
-from utils.data_analyzer import DataAnalyzer
-
-async def main():
-    # 初始化配置和分析器
-    config = Config()
-    analyzer = DataAnalyzer(config=config)
-
-    # 自动生成配置
-    data_info, preferences = await analyzer.auto_generate_config(
-        data_path="./data/feerisk",
-        task_description="预测下月电费逾期用户"
-    )
-
-    # 执行任务
-    from agent.data_mining_agent import DataMiningAgent
-    agent = DataMiningAgent()
-    result = agent.execute_task(
-        task_description="预测下月电费逾期用户",
-        data_info=data_info,
-        preferences=preferences
-    )
-
-    return result
-
-asyncio.run(main())
-```
-
-### 工作原理
-
-```
-用户输入任务描述
-    ↓
-LLM分析数据文件结构
-    ↓
-自动生成 data_info (表配置、JOIN规则、目标列)
-    ↓
-自动生成 preferences (模型参数、特征工程)
-    ↓
-执行数据挖掘工作流
-    ↓
-输出预测结果和报告
-```
-
-### 对比: 智能方式 vs 传统方式
-
-| 功能 | 传统方式 | 智能方式 |
-|------|---------|---------|
-| 配置代码 | 115+ 行 | 0 行 |
-| 配置时间 | 30+ 分钟 | 1 分钟 |
-| 学习成本 | 需要理解所有参数 | 只需描述任务 |
-| 数据分析 | 手动分析 | 自动分析 |
-| 易用性 | 需要编程经验 | 自然语言交互 |
-
-## 🎯 应用场景
-
-### 金融风控
-```bash
-python auto_agent.py "预测信用卡逾期风险" --data-path data/credit_card
-python auto_agent.py "检测欺诈交易" --data-path data/fraud
-```
-
-### 电商营销
-```bash
-python auto_agent.py "预测用户购买意向" --data-path data/purchase
-python auto_agent.py "识别高价值客户" --data-path data/customers
-```
-
-### 运营优化
-```bash
-python auto_agent.py "预测设备故障" --data-path data/equipment
-python auto_agent.py "优化库存管理" --data-path data/inventory
-```
-
-## 🔧 支持的功能
-
-### 机器学习模型
-- LightGBM (推荐)
-- XGBoost
-- Random Forest
-- Logistic Regression
-- Gradient Boosting
-- SVM
-
-### 特征工程
-- **日期特征**: 年、月、日、星期
-- **聚合特征**: 按组统计(均值、总和、计数)
-- **算术特征**: 加减乘除运算
-- **分箱特征**: 连续值离散化
-- **交叉特征**: 特征交互
-- **比率特征**: 特征比值
-
-### 特征选择
-- K-Best 选择
-- 方差过滤
-- 相关性过滤
-- 递归特征消除 (RFE)
-- 基于特征重要性选择
-
-## 📊 项目结构
-
-```
-sgcc_agent/
-├── src/
-│   ├── agent/                  # Agent 核心
-│   │   └── data_mining_agent.py
-│   ├── planner/                # 工作流规划器
-│   │   └── data_mining_planner.py
-│   ├── skills/                 # 技能模块
-│   │   ├── data_loader_skill.py
-│   │   ├── data_preprocessing_skill.py
-│   │   ├── feature_engineering_skill.py
-│   │   ├── model_training_skill.py
-│   │   ├── prediction_skill.py
-│   │   ├── feedback_analysis_skill.py
-│   │   └── data_mining_workflow_skill.py
-│   ├── memory/                 # 记忆系统
-│   │   └── short_term_memory.py
-│   └── utils/                  # 工具函数
-│       ├── config.py           # 配置管理
-│       ├── logger.py           # 日志工具
-│       └── data_analyzer.py    # 智能数据分析器 (NEW!)
-├── data/                       # 数据目录
-│   └── feerisk/               # 示例数据
-├── config/                     # 配置文件
-├── output/                     # 输出目录
-├── logs/                       # 日志目录
-├── smart_agent.py             # 智能Agent交互式入口 (NEW!)
-├── auto_agent.py              # 智能Agent命令行入口 (NEW!)
-├── test_analyzer.py           # 测试脚本 (NEW!)
-├── example.py                 # 手动配置示例
-├── requirements.txt           # 依赖列表
-├── README.md                  # 本文件
-├── QUICKSTART.md              # 快速入门指南
-├── ARCHITECTURE.md            # 架构设计文档
-└── CHANGELOG.md               # 更新日志
-```
-
-## 📚 文档
-
-- [QUICKSTART.md](QUICKSTART.md) - 快速入门指南
-- [ARCHITECTURE.md](ARCHITECTURE.md) - 架构设计文档
-- [CHANGELOG.md](CHANGELOG.md) - 版本更新日志
-
-## 🔍 故障排查
-
-### LLM连接问题
-```bash
-# 测试Ollama服务
-curl http://114.212.84.40:57562/api/tags
-
-# 修改配置
-export OLLAMA_HOST=http://your-host:port
-export OLLAMA_MODEL=your-model
-```
-
-### 数据格式问题
-```bash
-# 验证数据可读性
-python -c "
-import pandas as pd
-df = pd.read_csv('data/feerisk/user_info.csv')
-print(df.info())
-print(df.head())
-"
-```
-
-### 查看详细日志
-```bash
-export LOG_LEVEL=DEBUG
-python auto_agent.py "任务描述"
-```
-
-```
-
-## 📅 更新日志
-
-查看 [CHANGELOG.md](CHANGELOG.md) 获取完整的版本历史。
-
----
-
-**立即开始使用:**
-
-```bash
-# 测试环境
-python test_analyzer.py
-
-# 运行智能Agent
-python smart_agent.py
-```
-
-或查看 [快速开始指南](QUICKSTART.md)
+MIT License

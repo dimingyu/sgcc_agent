@@ -4,6 +4,8 @@ import numpy as np
 from typing import Dict, Any, Optional, List
 import logging
 from sklearn.preprocessing import LabelEncoder, StandardScaler, MinMaxScaler
+from gensim.models import Word2Vec
+from sklearn.decomposition import PCA
 
 
 class DataPreprocessingSkill:
@@ -19,6 +21,7 @@ class DataPreprocessingSkill:
         self.logger = logger or logging.getLogger(__name__)
         self.encoders = {}  # Store encoders for later use
         self.scalers = {}   # Store scalers for later use
+        self.word2vec_models = {}  # Store word2vec models for categorical features
 
     def handle_missing_values(
         self,
@@ -216,13 +219,21 @@ class DataPreprocessingSkill:
         encoding_config: Dict[str, Any]
     ) -> pd.DataFrame:
         """
-        Encode categorical features
+        Encode categorical features with enhanced methods
+
+        Supported encoding methods:
+        1. label: Label encoding (categorical -> integer)
+        2. onehot: One-hot encoding (categorical -> binary columns)
+        3. ordinal: Ordinal encoding with custom order
+        4. word2vec: Word2Vec embedding for categorical values
+        5. word2vec_sum: Word2Vec with aggregation (sum/mean) for multi-value columns
+        6. word2vec_pca: Word2Vec with PCA dimensionality reduction
 
         Args:
             df: Input DataFrame
             encoding_config: Configuration for encoding
                 - columns: List of columns to encode
-                - method: Encoding method ('label', 'onehot', 'ordinal', 'target')
+                - method: Encoding method ('label', 'onehot', 'ordinal', 'word2vec', 'word2vec_sum', 'word2vec_pca')
                 - drop_first: Whether to drop first column in one-hot encoding
                 - column_encodings: Dict mapping columns to specific encoding configs
 
@@ -234,7 +245,24 @@ class DataPreprocessingSkill:
                 'column_encodings': {
                     'gender': {'method': 'label'},
                     'city': {'method': 'onehot', 'drop_first': True},
-                    'education': {'method': 'ordinal', 'order': ['high_school', 'bachelor', 'master', 'phd']}
+                    'education': {'method': 'ordinal', 'order': ['high_school', 'bachelor', 'master', 'phd']},
+                    'job': {
+                        'method': 'word2vec',
+                        'vector_size': 10,
+                        'window': 3,
+                        'min_count': 1
+                    },
+                    'interests': {
+                        'method': 'word2vec_sum',
+                        'separator': ',',  # for multi-value columns like "sports,music,reading"
+                        'vector_size': 20,
+                        'aggregation': 'mean'  # or 'sum'
+                    },
+                    'category': {
+                        'method': 'word2vec_pca',
+                        'vector_size': 50,
+                        'n_components': 10  # reduce to 10 dimensions
+                    }
                 }
             }
         """
@@ -278,6 +306,18 @@ class DataPreprocessingSkill:
                         self.encoders[col] = le
                     self.logger.info(f"Ordinal encoded column '{col}'")
 
+                elif method == 'word2vec':
+                    # Word2Vec encoding for categorical features
+                    df_copy = self._encode_word2vec(df_copy, col, col_config)
+
+                elif method == 'word2vec_sum':
+                    # Word2Vec with aggregation for multi-value columns
+                    df_copy = self._encode_word2vec_sum(df_copy, col, col_config)
+
+                elif method == 'word2vec_pca':
+                    # Word2Vec with PCA dimensionality reduction
+                    df_copy = self._encode_word2vec_pca(df_copy, col, col_config)
+
                 else:
                     self.logger.warning(f"Unknown encoding method '{method}' for column '{col}'")
 
@@ -285,6 +325,251 @@ class DataPreprocessingSkill:
                 self.logger.error(f"Error encoding column '{col}': {str(e)}")
 
         return df_copy
+
+    def _encode_word2vec(
+        self,
+        df: pd.DataFrame,
+        col: str,
+        config: Dict[str, Any]
+    ) -> pd.DataFrame:
+        """
+        Encode categorical column using Word2Vec embeddings
+
+        Args:
+            df: Input DataFrame
+            col: Column name to encode
+            config: Configuration dict with Word2Vec parameters
+                - vector_size: Dimension of word vectors (default: 10)
+                - window: Context window size (default: 3)
+                - min_count: Minimum word frequency (default: 1)
+                - epochs: Number of training epochs (default: 10)
+                - sg: Training algorithm (0=CBOW, 1=Skip-gram, default: 0)
+
+        Returns:
+            DataFrame with Word2Vec encoded features
+        """
+        # Get Word2Vec parameters
+        vector_size = config.get('vector_size', 10)
+        window = config.get('window', 3)
+        min_count = config.get('min_count', 1)
+        epochs = config.get('epochs', 10)
+        sg = config.get('sg', 0)
+
+        # Convert categorical values to strings and prepare for Word2Vec
+        categories = df[col].astype(str).tolist()
+
+        # Create sentences (each category as a sentence with single word)
+        sentences = [[cat] for cat in categories]
+
+        # Train Word2Vec model
+        model = Word2Vec(
+            sentences=sentences,
+            vector_size=vector_size,
+            window=window,
+            min_count=min_count,
+            epochs=epochs,
+            sg=sg,
+            workers=1,
+            seed=42
+        )
+
+        # Store the model
+        self.word2vec_models[col] = model
+
+        # Generate embeddings for each category
+        embeddings = []
+        for cat in categories:
+            if cat in model.wv:
+                embeddings.append(model.wv[cat])
+            else:
+                # Use zero vector for unknown categories
+                embeddings.append(np.zeros(vector_size))
+
+        embeddings = np.array(embeddings)
+
+        # Create new columns for embeddings
+        embedding_cols = [f"{col}_w2v_{i}" for i in range(vector_size)]
+        embedding_df = pd.DataFrame(embeddings, columns=embedding_cols, index=df.index)
+
+        # Drop original column and add embedding columns
+        df = df.drop(columns=[col])
+        df = pd.concat([df, embedding_df], axis=1)
+
+        self.logger.info(f"Word2Vec encoded column '{col}' into {vector_size} dimensions")
+        return df
+
+    def _encode_word2vec_sum(
+        self,
+        df: pd.DataFrame,
+        col: str,
+        config: Dict[str, Any]
+    ) -> pd.DataFrame:
+        """
+        Encode multi-value categorical column using Word2Vec with aggregation
+
+        For columns like "sports,music,reading", encode each value and aggregate vectors.
+
+        Args:
+            df: Input DataFrame
+            col: Column name to encode
+            config: Configuration dict with Word2Vec parameters
+                - separator: Delimiter for multi-value columns (default: ',')
+                - aggregation: Aggregation method ('sum' or 'mean', default: 'mean')
+                - vector_size: Dimension of word vectors (default: 10)
+                - window: Context window size (default: 3)
+                - min_count: Minimum word frequency (default: 1)
+                - epochs: Number of training epochs (default: 10)
+
+        Returns:
+            DataFrame with aggregated Word2Vec encoded features
+        """
+        # Get parameters
+        separator = config.get('separator', ',')
+        aggregation = config.get('aggregation', 'mean')
+        vector_size = config.get('vector_size', 10)
+        window = config.get('window', 3)
+        min_count = config.get('min_count', 1)
+        epochs = config.get('epochs', 10)
+        sg = config.get('sg', 0)
+
+        # Split multi-value columns
+        all_values = []
+        split_values = []
+        for val in df[col].astype(str):
+            values = [v.strip() for v in val.split(separator) if v.strip()]
+            split_values.append(values)
+            all_values.extend(values)
+
+        # Create sentences for Word2Vec training
+        sentences = [[val] for val in all_values if val]
+
+        # Train Word2Vec model
+        model = Word2Vec(
+            sentences=sentences,
+            vector_size=vector_size,
+            window=window,
+            min_count=min_count,
+            epochs=epochs,
+            sg=sg,
+            workers=1,
+            seed=42
+        )
+
+        # Store the model
+        self.word2vec_models[f"{col}_sum"] = model
+
+        # Generate aggregated embeddings
+        embeddings = []
+        for values in split_values:
+            if not values:
+                embeddings.append(np.zeros(vector_size))
+            else:
+                vectors = []
+                for val in values:
+                    if val in model.wv:
+                        vectors.append(model.wv[val])
+
+                if vectors:
+                    if aggregation == 'sum':
+                        embeddings.append(np.sum(vectors, axis=0))
+                    else:  # mean
+                        embeddings.append(np.mean(vectors, axis=0))
+                else:
+                    embeddings.append(np.zeros(vector_size))
+
+        embeddings = np.array(embeddings)
+
+        # Create new columns for embeddings
+        embedding_cols = [f"{col}_w2v_sum_{i}" for i in range(vector_size)]
+        embedding_df = pd.DataFrame(embeddings, columns=embedding_cols, index=df.index)
+
+        # Drop original column and add embedding columns
+        df = df.drop(columns=[col])
+        df = pd.concat([df, embedding_df], axis=1)
+
+        self.logger.info(f"Word2Vec-Sum encoded column '{col}' into {vector_size} dimensions using {aggregation}")
+        return df
+
+    def _encode_word2vec_pca(
+        self,
+        df: pd.DataFrame,
+        col: str,
+        config: Dict[str, Any]
+    ) -> pd.DataFrame:
+        """
+        Encode categorical column using Word2Vec embeddings with PCA dimensionality reduction
+
+        Args:
+            df: Input DataFrame
+            col: Column name to encode
+            config: Configuration dict with Word2Vec and PCA parameters
+                - vector_size: Initial dimension of word vectors (default: 50)
+                - n_components: Target dimensions after PCA (default: 10)
+                - window: Context window size (default: 3)
+                - min_count: Minimum word frequency (default: 1)
+                - epochs: Number of training epochs (default: 10)
+
+        Returns:
+            DataFrame with PCA-reduced Word2Vec encoded features
+        """
+        # Get parameters
+        vector_size = config.get('vector_size', 50)
+        n_components = config.get('n_components', 10)
+        window = config.get('window', 3)
+        min_count = config.get('min_count', 1)
+        epochs = config.get('epochs', 10)
+        sg = config.get('sg', 0)
+
+        # Convert categorical values to strings
+        categories = df[col].astype(str).tolist()
+
+        # Create sentences
+        sentences = [[cat] for cat in categories]
+
+        # Train Word2Vec model
+        model = Word2Vec(
+            sentences=sentences,
+            vector_size=vector_size,
+            window=window,
+            min_count=min_count,
+            epochs=epochs,
+            sg=sg,
+            workers=1,
+            seed=42
+        )
+
+        # Store the model
+        self.word2vec_models[f"{col}_pca"] = model
+
+        # Generate embeddings
+        embeddings = []
+        for cat in categories:
+            if cat in model.wv:
+                embeddings.append(model.wv[cat])
+            else:
+                embeddings.append(np.zeros(vector_size))
+
+        embeddings = np.array(embeddings)
+
+        # Apply PCA for dimensionality reduction
+        pca = PCA(n_components=min(n_components, vector_size, len(embeddings)))
+        embeddings_pca = pca.fit_transform(embeddings)
+
+        # Store PCA model
+        self.encoders[f"{col}_pca"] = pca
+
+        self.logger.info(f"PCA explained variance ratio: {pca.explained_variance_ratio_.sum():.4f}")
+
+        # Create new columns for PCA embeddings
+        embedding_cols = [f"{col}_w2v_pca_{i}" for i in range(embeddings_pca.shape[1])]
+        embedding_df = pd.DataFrame(embeddings_pca, columns=embedding_cols, index=df.index)
+
+        # Drop original column and add embedding columns
+        df = df.drop(columns=[col])
+        df = pd.concat([df, embedding_df], axis=1)
+
+        self.logger.info(f"Word2Vec-PCA encoded column '{col}' from {vector_size} to {embeddings_pca.shape[1]} dimensions")
+        return df
 
     def convert_data_types(
         self,

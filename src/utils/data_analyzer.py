@@ -407,15 +407,81 @@ Please generate a preferences configuration including:
 6. **IMPORTANT**: Categorical encoding configuration (encoding) - for each categorical column, specify how to encode it
 
 CRITICAL Important Rules for Categorical Encoding:
-- For categorical columns with natural ordering (like education levels, time periods, ratings), use "ordinal" encoding with explicit order
-- For categorical columns without ordering (like job type, city names), use "label" encoding
-- The "order" array must list values from LOWEST to HIGHEST semantic meaning
-- Examples of ordinal variables:
-  * education: ["unknown", "illiterate", "basic.4y", "basic.6y", "basic.9y", "high.school", "university.degree", "professional.course"]
-  * month: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
-  * day_of_week: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-  * yes/no/unknown columns: ["unknown", "no", "yes"]
-- Use the actual values from the "Categorical Columns and Their Unique Values" section above
+
+Available Encoding Methods:
+1. **label**: Label encoding (categorical -> integer)
+   - Use for: Low-medium cardinality unordered features (< 50 unique values)
+   - Good for: Tree-based models (LightGBM, XGBoost, RandomForest)
+   - Example: job, city, product_type
+
+2. **ordinal**: Ordinal encoding with custom order (preserve semantic ordering)
+   - Use for: Categorical columns with natural ordering
+   - The "order" array must list values from LOWEST to HIGHEST semantic meaning
+   - Examples: education levels, time periods, ratings, yes/no/unknown columns
+   - Example orderings:
+     * education: ["unknown", "illiterate", "basic.4y", "basic.6y", "basic.9y", "high.school", "university.degree"]
+     * month: ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+     * day_of_week: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+     * yes/no/unknown: ["unknown", "no", "yes"]
+
+3. **onehot**: One-hot encoding (categorical -> binary columns)
+   - Use for: Very low cardinality features (2-10 unique values) with linear models
+   - Good for: Linear models, neural networks
+   - Not recommended for: High cardinality features (causes dimension explosion)
+   - Example: gender, binary flags
+
+4. **word2vec**: Word2Vec embedding for categorical values
+   - Use for: Medium-high cardinality features (10-1000 unique values) that may have semantic relationships
+   - Creates dense vector representation (default 10 dimensions)
+   - Good for: Job titles, product categories, locations, occupations
+   - Parameters: vector_size (default 10), window (default 3), epochs (default 10)
+   - Example config:
+     {{
+       "method": "word2vec",
+       "vector_size": 10,
+       "window": 3,
+       "min_count": 1,
+       "epochs": 15
+     }}
+
+5. **word2vec_sum**: Word2Vec with aggregation for multi-value columns
+   - Use for: Multi-value fields (like "Python,Java,SQL" or "sports,music,reading")
+   - Aggregates multiple embeddings using sum or mean
+   - Parameters: separator (default ','), aggregation ('sum' or 'mean'), vector_size
+   - Example config:
+     {{
+       "method": "word2vec_sum",
+       "separator": ",",
+       "aggregation": "mean",
+       "vector_size": 20
+     }}
+
+6. **word2vec_pca**: Word2Vec with PCA dimensionality reduction
+   - Use for: Very high cardinality features (> 1000 unique values)
+   - First creates high-dimensional embeddings, then reduces with PCA
+   - Good for: Postal codes, product IDs, user IDs
+   - Parameters: vector_size (default 50), n_components (default 10)
+   - Example config:
+     {{
+       "method": "word2vec_pca",
+       "vector_size": 50,
+       "n_components": 10
+     }}
+
+Selection Guide by Cardinality:
+- 2-10 unique values: label or onehot
+- 10-50 unique values: label or word2vec (word2vec if semantic relationships exist)
+- 50-1000 unique values: word2vec
+- > 1000 unique values: word2vec_pca
+
+Selection Guide by Feature Type:
+- Ordered categories (education, time): ordinal
+- Unordered, low cardinality (job, marital): label or word2vec
+- Semantic relationships (occupation, location): word2vec
+- Multi-value fields (tags, skills): word2vec_sum
+- Very high cardinality (IDs): word2vec_pca
+
+IMPORTANT: Use the actual values from the "Categorical Columns and Their Unique Values" section above when creating ordinal encodings
 
 Output Format Requirements (must be valid JSON):
 {{{{
@@ -445,6 +511,13 @@ Output Format Requirements (must be valid JSON):
                 "order": ["unknown", "illiterate", "basic.4y", "basic.6y", "basic.9y", "high.school", "university.degree", "professional.course"]
             }}}},
             "job": {{{{
+                "method": "word2vec",
+                "vector_size": 10,
+                "window": 3,
+                "min_count": 1,
+                "epochs": 15
+            }}}},
+            "marital": {{{{
                 "method": "label"
             }}}},
             "month": {{{{
